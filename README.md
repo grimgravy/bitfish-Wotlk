@@ -12,6 +12,7 @@ Bitfish is a fish bot that only works for the Wotlk 3.3.5a build 12340 client. T
 * Auto equip fishing pole
 * Interrupt if player moved
 * Interrupt if player took damage
+* Stop AFK
 
 ## How to
 
