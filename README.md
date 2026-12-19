@@ -1,6 +1,6 @@
 # Bitfish 🎣
 
-Bitfish is a fish bot that only works for the Wotlk 3.3.5a build 12340 client. The bot is reading/writing process memory which means it can run in the background. It does not require any specific key bindings and has serveral config features such as:
+Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. The bot is reading/writing process memory which means it can run in the background. It does not require any specific key bindings and has several config features such as:
 
 * Timer
 * Logout
@@ -13,6 +13,8 @@ Bitfish is a fish bot that only works for the Wotlk 3.3.5a build 12340 client. T
 * Interrupt if player moved
 * Interrupt if player took damage
 * Stop AFK
+* Automatic reconnect when logging out and back in with the program open
+* Fixed ERROR #132 crash when looting the bobber (direct click on the object instead of InteractUnit)
 
 ## How to
 
@@ -26,7 +28,7 @@ When clicking the *Start fishing* button, the program will read current option s
 
 ## Building
 
-Clone the repository and open it with Visual Studio. Make sure to manually add the BlackMagic.dll and the fasm.dll. Other needed dll files can be found via NuGet packages.
+Clone the repository and open it with Visual Studio. Make sure to manually add references to `BlackMagic.dll` and `fasmdll_managed.dll`, both located in the `BlackMagic/` folder. Other needed DLL files can be found via NuGet packages.
 
 ## Demo
 
