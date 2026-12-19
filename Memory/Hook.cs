@@ -1,9 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Diagnostics;
-using System.Threading.Tasks;
 using System.Threading;
 using Magic;
 
@@ -23,7 +19,7 @@ namespace Bitfish
         private uint endsceneReturnAddress;
 
         public bool isHooked = false;
-        public bool isInjectionUsed = false;
+        public volatile bool isInjectionUsed = false;
 
         public Hook(BlackMagic blackMagic)
         {
@@ -38,12 +34,12 @@ namespace Bitfish
             {
                 Console.WriteLine("Can not hook, process is not open!");
                 return;
-            }   
+            }
 
             // get D3D9 Endscene Pointer
             uint endScene = GetEndScene();
 
-            if(blackMagic.ReadByte(endScene) == 0xE9)
+            if (blackMagic.ReadByte(endScene) == 0xE9)
             {
                 originalEndscene = new byte[] { 0xB8, 0x51, 0xD7, 0xCA, 0x64 };
                 DisposeHooking();
@@ -51,7 +47,7 @@ namespace Bitfish
 
             try
             {
-                if(blackMagic.ReadByte(endScene) != 0xE9)
+                if (blackMagic.ReadByte(endScene) != 0xE9)
                 {
                     // first thing thats 5 bytes big is here
                     // we are going to replace this 5 bytes with
@@ -135,8 +131,8 @@ namespace Bitfish
                 }
                 isHooked = true;
                 Console.WriteLine("Successfully hooked!");
-            } 
-            catch(Exception e)
+            }
+            catch (Exception e)
             {
                 isHooked = false;
                 Console.WriteLine(e);
@@ -169,11 +165,18 @@ namespace Bitfish
                 foreach (string s in asm)
                     blackMagic.Asm.AddLine(s);
 
-                // now there is code to be executed
-                blackMagic.WriteInt(codeToExecute, 1);
-
+                // v4 — CORREÇÃO DA CORRIDA: antes o flag codeToExecute=1
+                // era escrito ANTES de injetar o código. Um frame do WoW
+                // (EndScene roda ~60x por segundo) podia executar o código
+                // ainda pela metade, com endereço errado/nulo — crash
+                // intermitente, igual ao #132 (3 loots ok, o 4º caiu).
+                // Agora: primeiro injeta o código COMPLETO, só depois
+                // avisa o hook que tem código para executar.
                 // inject it
                 blackMagic.Asm.Inject(codeCaveForInjection);
+
+                // now there is code to be executed
+                blackMagic.WriteInt(codeToExecute, 1);
 
                 // wait for the code to be executed
                 while (blackMagic.ReadInt(codeToExecute) > 0)
@@ -223,7 +226,6 @@ namespace Bitfish
 
             return returnBytes.ToArray();
         }
-
 
         public void DisposeHooking()
         {

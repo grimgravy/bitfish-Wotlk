@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.IO;
 using System.Text.Json;
 
@@ -20,6 +16,7 @@ namespace Bitfish
         public bool AutoEquip { get; set; }
         public int FishingPole { get; set; }
         public bool Wintergrasp { get; set; }
+        public bool PreventAfk { get; set; } = true;
     }
 
     public class ConfigHandler

@@ -1,10 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 using System.Threading;
 
 namespace Bitfish
@@ -15,7 +11,7 @@ namespace Bitfish
     /// </summary>
     public class Bot
     {
-        public struct Stats 
+        public struct Stats
         {
             public static int afkTime = 290;
             public int
@@ -63,7 +59,7 @@ namespace Bitfish
             clock.ProgressChanged += new ProgressChangedEventHandler(ClockTick);
 
             failed = false;
-            maxFails = 3;
+            maxFails = 6;
         }
 
         /// <summary>
@@ -74,8 +70,31 @@ namespace Bitfish
         {
             started = false;
 
-            // Check if we need to reinit the object manager due to logout
-            if(!mem.StatusCheckObjectManager())
+            // Antes era só uma verificação: se o Object Manager não existisse
+            // na hora do clique, o bot desistia. Agora ele tenta reconectar
+            // ao WoW novo por até 2 minutos, esperando você entrar no mundo.
+            for (int i = 0; i < 60; i++)
+            {
+                bool connected = false;
+                try
+                {
+                    connected = mem.Reconnect();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Reconnect falhou: " + ex.Message);
+                    connected = false;
+                }
+
+                if (connected)
+                    break;
+
+                BitfishForm.instance.UpdateStatus(false, true);
+                Console.WriteLine("Aguardando entrar no mundo... tentando reconectar ao WoW.");
+                Thread.Sleep(2000);
+            }
+
+            if (!mem.StatusCheckObjectManager())
             {
                 BitfishForm.instance.UpdateStatus(false, true);
                 Console.WriteLine("Can't find object list. Please enter world.");
@@ -115,7 +134,7 @@ namespace Bitfish
         private void BeginFishing()
         {
             mem.LuaDoString("CastSpellByName('Fishing')");
-            Thread.Sleep(800);
+            Thread.Sleep(1500);
         }
 
         /// <summary>
@@ -128,14 +147,14 @@ namespace Bitfish
             // If routine generates too many fails we stop
             int fails = 0;
 
-            session.nextAfkTime = Stats.afkTime + session.startTime;
             session.startTime = session.seconds;
+            session.nextAfkTime = session.startTime + Stats.afkTime;
 
             Point fishingPosition = mem.ReadPlayerPosition();
 
             bool inWintergrasp = func.IsPlayerInWG();
             int wgStartTime = 0;
-            if(inWintergrasp)
+            if (inWintergrasp)
             {
                 wgStartTime = func.GetWGTimer() + session.startTime;
                 Console.WriteLine($"[{session.seconds}] Wintergrasp will start at: [{wgStartTime}]");
@@ -147,6 +166,29 @@ namespace Bitfish
 
             while (fails < maxFails)
             {
+                // Item 3: se o jogador saiu do jogo no meio da pescaria,
+                // não conta como falha. Pausa, tenta reconectar e continua.
+                // Sem isso, 6 tentativas sem bobber paravam o bot sozinho.
+                if (!mem.StatusCheckObjectManager())
+                {
+                    Console.WriteLine("Perdi conexão com o WoW, aguardando voltar...");
+                    try
+                    {
+                        if (mem.Reconnect())
+                        {
+                            Console.WriteLine("Reconectado ao WoW.");
+                            fails = 0;
+                            fishingPosition = mem.ReadPlayerPosition();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Reconnect falhou: " + ex.Message);
+                    }
+                    Thread.Sleep(2000);
+                    continue;
+                }
+
                 #region BreakEvents
 
                 if (CancellationPending(worker, e))
@@ -161,7 +203,7 @@ namespace Bitfish
                     break;
                 }
 
-                if(func.HasPlayerMoved(fishingPosition))
+                if (func.HasPlayerMoved(fishingPosition))
                 {
                     Console.WriteLine("Player has moved.");
                     break;
@@ -171,7 +213,7 @@ namespace Bitfish
                 {
                     Console.WriteLine("Timer has expired.");
                     break;
-                }    
+                }
 
                 if (func.NearbyPlayers(40, 25, session))
                 {
@@ -179,9 +221,9 @@ namespace Bitfish
                     break;
                 }
 
-                if(inWintergrasp && config.Wintergrasp)
+                if (inWintergrasp && config.Wintergrasp)
                 {
-                    if(session.seconds > wgStartTime - 300)
+                    if (session.seconds > wgStartTime - 300)
                     {
                         Console.WriteLine("Wintergrasp is starting soon!");
                         break;
@@ -191,10 +233,11 @@ namespace Bitfish
                 #endregion BreakEvents
 
                 // Prevent <Away> tag
-                if(func.IsPlayerAfk(ref session))
+                if (config.PreventAfk && func.IsPlayerAfk(ref session))
                 {
-                    KeyHandler.PressKey(0x53, 50); // press S key
-                    KeyHandler.PressKey(0x57, 50); // press W key
+                    KeyHandler.PressKey(0x25, 100); // Seta esquerda
+                    Thread.Sleep(100);
+                    KeyHandler.PressKey(0x27, 100); // Seta direita
                 }
 
                 // Start cast
@@ -211,27 +254,59 @@ namespace Bitfish
                 }
 
                 bool fish = false;  // fish hooked?
-                int timeout = 12;   // seconds until we stop
+                int timeout = 24;   // 24 x 500ms = 12 segundos até desistir
                 int ticks = 0;
 
                 // wait for fish to hook.
                 // Stop if either timer has exceeded or a fish is on the hook.
-                while(!fish && ticks < timeout)
+                // v2: verifica a cada 500ms em vez de 1s — detectar a mordida
+                // mais cedo dá mais margem antes da boia sumir.
+                while (!fish && ticks < timeout)
                 {
-                    // check if we should cancel
-                    if (CancellationPending(worker, e) || func.HasPlayerMoved(fishingPosition) || func.IsPlayerDead())
+                    if (CancellationPending(worker, e) ||
+                        func.HasPlayerMoved(fishingPosition) ||
+                        func.IsPlayerDead())
+                    {
                         break;
+                    }
 
-                    Thread.Sleep(1000);
+                    Thread.Sleep(500);
                     fish = mem.ReadBobberStatus(bobber);
                     ticks++;
                 }
-                
+
                 // check if a fish was hooked
-                if(fish)
+                if (fish)
                 {
-                    // click bobber after random amount of ms
-                    Thread.Sleep(random.Next(600) + 500);
+                    // v2 — crash na hora de pegar a isca (confirmado por Alan):
+                    // o bot esperava 1,5 a 2,5s DEPOIS de detectar a mordida
+                    // para clicar. Nesse tempo a boia pode sumir (o peixe
+                    // escapa em poucos segundos) e o InteractUnit com a
+                    // boia morta derruba o WoW com #132 (0x00000008).
+                    // Agora: rebusca a boia NA HORA e clica rápido, sem
+                    // a espera longa entre detectar e clicar.
+                    if (!mem.StatusCheckObjectManager())
+                    {
+                        Console.WriteLine("Object Manager sumiu antes do loot, pulando este peixe.");
+                        fails++;
+                        Thread.Sleep(2000);
+                        continue;
+                    }
+
+                    // Rebusca: se a boia não está mais na lista de objetos,
+                    // ela já sumiu — não clica.
+                    GameObject fresh = mem.FindBobber(prevBobbers);
+                    if (fresh == null || fresh.guid != bobber.guid)
+                    {
+                        Console.WriteLine("Boia sumiu antes do loot, pulando este peixe.");
+                        fails++;
+                        Thread.Sleep(2000);
+                        continue;
+                    }
+                    bobber = fresh;
+
+                    // Clica rápido: só 200-500ms, não 1,5-2,5s.
+                    Thread.Sleep(random.Next(300) + 200);
                     mem.LuaMouseoverInteract(bobber);
                     session.fishCaught++;
                     worker.ReportProgress(session.fishCaught);
@@ -242,16 +317,16 @@ namespace Bitfish
                         prevBobbers.Dequeue();
 
                     // check slots left
-                    if(config.StopIfInventoryFull)
+                    if (config.StopIfInventoryFull)
                     {
                         int slots = func.GetFreeInventorySlots();
-                        if(slots == 0)
+                        if (slots == 0)
                         {
                             Console.WriteLine("Inventory has no free slots left, stopping");
                             break;
                         }
                     }
-                } 
+                }
                 else
                 {
                     Console.WriteLine("Failed to click on bobber");
@@ -262,7 +337,15 @@ namespace Bitfish
                     fails++;
                 }
 
-                Thread.Sleep(random.Next(500) + 500);
+                // REMOVIDO o segundo Interact incondicional que existia aqui.
+                // Antes o bot clicava na boia de novo SEMPRE, mesmo quando
+                // não tinha peixe (timeout de 12s) ou a boia já tinha sido
+                // lootada e sumido. Esse clique numa boia morta é o
+                // candidato mais provável ao #132 deste crash: o log mostra
+                // a boia sendo rastreada no momento da queda e o WoW
+                // tentando ler 0x00000008. Agora só há UM clique, e só
+                // quando fish == true, dentro do if acima.
+                Thread.Sleep(random.Next(500) + 1000);
             }
 
             if (fails == maxFails)
@@ -296,7 +379,7 @@ namespace Bitfish
         /// <param name="e"></param>
         private void ClockWork(object sender, DoWorkEventArgs e)
         {
-            while(true)
+            while (true)
             {
                 clock.ReportProgress(session.seconds);
                 if (CancellationPending(clock, e))
@@ -326,17 +409,17 @@ namespace Bitfish
 
             bool dead = func.IsPlayerDead();
 
-            if(dead)
+            if (dead)
                 func.ReleaseAndLogout(random.Next(1000) + 500);
             else
             {
                 // we are alive, but are we in combat?
                 bool combat = func.IsPlayerInCombat();
-                if(combat)
+                if (combat)
                 {
                     // yea, let's wait till we die
                     // warning: this could potentially get stuck in a loop
-                    Console.WriteLine("We are in combat! Waiting to die ...");
+                    Console.WriteLine("We are in combat! Waiting to die...");
                     while (!func.IsPlayerDead())
                         Thread.Sleep(1000);
 
@@ -349,7 +432,7 @@ namespace Bitfish
             {
                 Console.WriteLine("Casting Hearthstone");
                 mem.LuaDoString("UseItemByName(\"Hearthstone\")");
-                if(config.LogoutWhenDone)
+                if (config.LogoutWhenDone)
                 {
                     // wait 20s for hearthstone and loading
                     Console.WriteLine("Waiting 20s for casting and loading screen until logout ...");

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using Magic;
 using System.Diagnostics;
+using Magic;
 
 namespace Bitfish
 {
@@ -16,7 +16,7 @@ namespace Bitfish
         private bool ready;
         private int processId;
 
-        public MemoryReader() 
+        public MemoryReader()
         {
             blackMagic = new BlackMagic();
         }
@@ -33,13 +33,30 @@ namespace Bitfish
             Console.WriteLine("Initializing Memory Reader ...");
 
             // find the object manager list
-            ready = objManager.Init();
+            // Na tela de login / loading o endereço do Object Manager ainda
+            // não é válido e o ReadUInt lança exceção. Isso não é erro fatal,
+            // só significa "ainda não entrou no mundo".
+            try
+            {
+                ready = objManager.Init();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Object Manager init() failed: " + ex.Message);
+                ready = false;
+            }
 
             if (!ready)
+            {
                 Console.WriteLine("Object Manager init() failed! Please retry when entered world.");
+                // Não instala o hook antes de entrar no mundo: injetar Lua
+                // na tela de login / loading pode derrubar o WoW com #132
+                // (o cliente tenta usar um ponteiro que ainda não existe).
+                return false;
+            }
 
-            // hook
-            if(hook == null)
+            // hook - só depois de confirmar que o jogador está no mundo
+            if (hook == null)
             {
                 hook = new Hook(blackMagic);
                 hook.InitHook();
@@ -48,6 +65,55 @@ namespace Bitfish
 
             ready = ready && hook.isHooked;
             return ready;
+        }
+
+        /// <summary>
+        /// Reconecta ao WoW quando o processo antigo fechou (logout / fechou o jogo
+        /// e abriu de novo) ou quando o Object Manager sumiu.
+        /// Procura um Wow.exe novo, abre ele, recria o ObjectManager e o Hook/Lua,
+        /// que estavam presos ao processo antigo.
+        /// Retorna true quando o WoW está aberto e o jogador está no mundo.
+        /// </summary>
+        internal bool Reconnect()
+        {
+            // Mesmo processo, só precisamos achar o Object Manager de novo
+            // (caso de logout/login sem fechar o jogo).
+            // IsProcessOpen pode ficar "true" com o handle antigo, então
+            // confirma se o processo realmente ainda existe.
+            if (processId != 0 && blackMagic.IsProcessOpen)
+            {
+                try
+                {
+                    Process old = Process.GetProcessById(processId);
+                    if (!old.HasExited)
+                        return StatusCheckObjectManager();
+                }
+                catch
+                {
+                    // Processo antigo morreu, cai para a busca do processo novo.
+                }
+            }
+
+            // Procura o processo novo do WoW 3.3.5
+            Process[] wow = Process.GetProcessesByName("Wow");
+            if (wow.Length == 0)
+                return false;
+
+            int newId = wow[0].Id;
+
+            // Processo novo: descarta tudo que pertencia ao antigo.
+            // O Hook/Lua foram injetados no processo antigo, por isso
+            // precisam ser recriados no Init().
+            try { blackMagic.Close(); } catch { }
+            processId = newId;
+            objManager = new ObjectManager(blackMagic);
+            hook = null;
+            lua = null;
+
+            if (!blackMagic.Open(newId))
+                return false;
+
+            return Init();
         }
 
         /// <summary>
@@ -86,8 +152,47 @@ namespace Bitfish
 
         internal void LuaMouseoverInteract(GameObject obj)
         {
-            blackMagic.WriteUInt64(Offsets.MOUSEOVER, obj.guid);
-            lua.DoString("InteractUnit(\'mouseover\')");
+            // v4 — CORREÇÃO DA v3: o Lua.cs do Alan NÃO tinha
+            // OnRightClickObject, então a v3 nem compilava — o crash
+            // das 18:00 foi ainda com a v2 (InteractUnit). A v4 cria
+            // o método de verdade no Lua.cs, com a assinatura certa.
+            //
+            // v3 — 3 crashes idênticos no InteractUnit('mouseover'):
+            // 17:23, 17:39 e 17:50, todos em 007225E7 lendo 0x00000008,
+            // todos na hora de pegar a isca, todos com o endereço de
+            // retorno em código injetado (1FE70014, 05870014, 3C8C0014).
+            // O 3º log trouxe o código em 007225E7:
+            //   mov eax, [esi+8]  — com ESI = 0
+            // Ou seja: a função recebeu um objeto nulo como 'this'.
+            // O InteractUnit('mouseover') resolve o guid do mouseover
+            // para um objeto — e a boia é um GameObject, não uma Unit.
+            // Nesse cliente ele resolve para nulo e o WoW chama um
+            // método em cima do nulo. Timing não resolve isso.
+            //
+            // Troca: não escreve mais o guid no MOUSEOVER e não chama
+            // mais InteractUnit. Em vez disso, clica direto no objeto
+            // pelo endereço dele na memória, que é o jeito que os
+            // fishbots do GreyMagic usam para boia:
+            //   lua.OnRightClickObject(bobber.address, 1)
+            // O 2º parâmetro é autoLoot.
+            if (obj == null || obj.guid == 0 || obj.address == 0)
+            {
+                Console.WriteLine("LuaMouseoverInteract ignorado: bobber inválido.");
+                return;
+            }
+            if (!StatusCheckObjectManager())
+            {
+                Console.WriteLine("LuaMouseoverInteract ignorado: fora do mundo.");
+                return;
+            }
+            lua.OnRightClickObject(obj.address);
+
+            // FALLBACK (v4: não use mais como primeira opção) — o
+            // InteractUnit('mouseover') abaixo foi o caminho dos 4 crashes.
+            // Só volte para ele se o OnRightClickObject (0x00711140)
+            // não funcionar neste cliente minified:
+            // blackMagic.WriteUInt64(Offsets.MOUSEOVER, obj.guid);
+            // lua.DoString("InteractUnit(\'mouseover\')");
         }
 
         /// <summary>
@@ -97,10 +202,23 @@ namespace Bitfish
         /// </summary>
         internal bool StatusCheckObjectManager()
         {
-            if (blackMagic.IsProcessOpen)
-                return objManager.Init();
-            else
+            // ObjectManager.Init() lança "ReadUInt failed" quando o jogador
+            // ainda está na tela de login / loading, porque o endereço lido
+            // ainda não é válido. Antes essa exceção subia sem tratamento e
+            // derrubava o aplicativo. Aqui ela vira só um "false":
+            // ainda não está no mundo, tenta de novo depois.
+            try
+            {
+                if (blackMagic.IsProcessOpen)
+                    return objManager.Init();
+                else
+                    return false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("StatusCheckObjectManager failed: " + ex.Message);
                 return false;
+            }
         }
 
         /// <summary>
@@ -123,7 +241,7 @@ namespace Bitfish
         {
             uint ptr = objManager.GetPlayerPointer();
             int health = blackMagic.ReadInt(ptr + Offsets.ObjManager.HEALTH_OFFSET);
-            if(health < 0 || health > 55000 || ptr == 0)
+            if (health < 0 || health > 55000 || ptr == 0)
             {
                 Console.WriteLine("Player health seems off, getting new player pointer.");
                 objManager.FindPlayerPointer();
@@ -146,7 +264,7 @@ namespace Bitfish
 
         internal int GetProcessId()
         {
-            if(processId == 0)
+            if (processId == 0)
                 Console.WriteLine("Warning: Process ID is 0");
             return processId;
         }

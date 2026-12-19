@@ -240,16 +240,11 @@ namespace Bitfish
             AutoEquipCheckbox.Checked = cfg.AutoEquip;
             FishingPoleSelector.SelectedIndex = cfg.FishingPole;
             WintergraspCheckbox.Checked = cfg.Wintergrasp;
-
-            if (!AutoEquipCheckbox.Checked)
-                FishingPoleSelector.Enabled = false;
-            else
-                FishingPoleSelector.Enabled = true;
+            PreventAfkCheckBox.Checked = cfg.PreventAfk;
         }
 
         private int GetCurrentOptionChecksum()
         {
-            // see comment in ConfigHandler.cs for details
             return (EnableTimerCheckBox.Checked ? 1 : 0) << 0 |
                 (LogoutWhenDoneCheckBox.Checked ? 1 : 0) << 1 |
                 (LogoutWhenDeadCheckBox.Checked ? 1 : 0) << 2 |
@@ -259,7 +254,8 @@ namespace Bitfish
                 (FishingPoleSelector.SelectedIndex & 0xF) << 6 |
                 (NearybyPlayerCheckbox.Checked ? 1 : 0) << 10 |
                 (WintergraspCheckbox.Checked ? 1 : 0) << 11 |
-                (int)TimerDuration.Value << 12;
+                (PreventAfkCheckBox.Checked ? 1 : 0) << 12 |
+                (int)TimerDuration.Value << 13;
         }
 
         /// <summary>
@@ -312,6 +308,11 @@ namespace Bitfish
             CompareChecksum();
         }
 
+        private void PreventAfkCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            CompareChecksum();
+        }
+
         /// <summary>
         /// Reads current option values and creates a config out of it
         /// </summary>
@@ -329,10 +330,16 @@ namespace Bitfish
                 NearbyPlayer = NearybyPlayerCheckbox.Checked,
                 AutoEquip = AutoEquipCheckbox.Checked,
                 FishingPole = FishingPoleSelector.SelectedIndex,
-                Wintergrasp = WintergraspCheckbox.Checked
+                Wintergrasp = WintergraspCheckbox.Checked,
+                PreventAfk = PreventAfkCheckBox.Checked
             };
         }
 
         #endregion
+
+        private void label4_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

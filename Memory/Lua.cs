@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using Magic;
 
 namespace Bitfish
@@ -48,12 +45,46 @@ namespace Bitfish
             blackMagic.FreeMemory(doStringArgCodecave);
         }
 
+        // v4 — este método NÃO existia no Lua.cs original, por isso a v3
+        // não compilava. Implementação correta para 3.3.5a (build 12340):
+        //   CGGameObject_C::OnRightClick = 0x00711140, __thiscall,
+        //   sem argumentos, 'this' (endereço do objeto) em ECX.
+        // Fonte: OwnedCore, tópico "[3.3.5] CGGameObject_C__OnRightClick":
+        //   mov ecx, address_of_the_gameobject
+        //   call 0x00711140
+        // Dentro dela o WoW verifica CanUseNow(), fecha loot anterior,
+        // pega o player ativo e chama CGGameObject_C::Use().
+        // NÃO passar um 2º parâmetro (autoLoot): a função nativa não
+        // recebe nenhum, o autoLoot vem das configurações do jogador.
+        internal void OnRightClickObject(uint objectAddress)
+        {
+            if (objectAddress == 0)
+            {
+                Console.WriteLine("OnRightClickObject ignorado: endereço 0.");
+                return;
+            }
+
+            const uint CG_GAMEOBJECT_ON_RIGHT_CLICK = 0x00711140;
+
+            var asm = new[]
+            {
+                "mov ecx, " + objectAddress,
+                $"call {CG_GAMEOBJECT_ON_RIGHT_CLICK}",
+                "retn"
+            };
+
+            hook.InjectAndExecute(asm, false, out bool success);
+
+            if (!success)
+                Console.WriteLine("Failed OnRightClickObject");
+        }
+
         internal string GetLocalizedText(string localVar)
         {
-            if(hook.isHooked)
+            if (hook.isHooked)
             {
                 uint space = blackMagic.AllocateMemory(Encoding.UTF8.GetBytes(localVar).Length + 1);
-                
+
                 blackMagic.WriteBytes(space, Encoding.UTF8.GetBytes(localVar));
 
                 var asm = new[]
@@ -80,4 +111,3 @@ namespace Bitfish
         }
     }
 }
-

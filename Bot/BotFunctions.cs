@@ -39,14 +39,14 @@ namespace Bitfish
         /// </summary>
         internal bool IsPlayerAfk(ref Bot.Stats session)
         {
-            if (session.seconds - session.startTime > session.nextAfkTime)
+            if (session.seconds >= session.nextAfkTime)
             {
                 session.nextAfkTime = session.seconds + Bot.Stats.afkTime;
-                Console.WriteLine($"[{session.seconds}] Preventing <Away> tag. Next check at [{session.nextAfkTime}]");
+                Console.WriteLine($"[{session.seconds}] Ação anti-AFK executada.");
                 return true;
             }
-            else
-                return false;
+
+            return false;
         }
 
         /// <summary>
@@ -166,14 +166,29 @@ namespace Bitfish
         internal int GetFreeInventorySlots()
         {
             int slots = 0;
+            int validResults = 0;
+
             for (int i = 0; i < 5; i++)
             {
                 mem.LuaDoString($"freeSlots = GetContainerNumFreeSlots({i})");
-                string res = mem.LuaGetLocalizedText("freeSlots");
-                slots += Convert.ToInt32(res);
+
+                string result = mem.LuaGetLocalizedText("freeSlots");
+                if (int.TryParse(result?.Trim(), out int freeSlots))
+                {
+                    slots += freeSlots;
+                    validResults++;
+                }
+                else
+                {
+                    Console.WriteLine(
+                        $"Não foi possível ler os espaços livres da bolsa {i}. Valor recebido: [{result}]");
+                }
+
                 System.Threading.Thread.Sleep(10);
             }
-            return slots;
+
+            // -1 indica falha na leitura; não tratar como inventário cheio.
+            return validResults == 0 ? -1 : slots;
         }
 
         /// <summary>

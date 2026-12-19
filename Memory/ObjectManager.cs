@@ -1,8 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Magic;
 
 namespace Bitfish
@@ -31,7 +28,7 @@ namespace Bitfish
 
         public ObjectManager(BlackMagic mem)
         {
-            this.blackMagic = mem;
+            blackMagic = mem;
         }
 
         internal bool Init()

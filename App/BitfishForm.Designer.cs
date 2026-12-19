@@ -1,5 +1,4 @@
-﻿
-namespace Bitfish
+﻿namespace Bitfish
 {
     partial class BitfishForm
     {
@@ -48,6 +47,7 @@ namespace Bitfish
             this.LogoutWhenDoneCheckBox = new System.Windows.Forms.CheckBox();
             this.label3 = new System.Windows.Forms.Label();
             this.EnableTimerCheckBox = new System.Windows.Forms.CheckBox();
+            this.PreventAfkCheckBox = new System.Windows.Forms.CheckBox();
             this.CurrentSessionBox = new System.Windows.Forms.GroupBox();
             this.OpenLogButton = new System.Windows.Forms.Button();
             this.TimerLabel = new System.Windows.Forms.Label();
@@ -125,9 +125,10 @@ namespace Bitfish
             this.groupBox1.Controls.Add(this.LogoutWhenDoneCheckBox);
             this.groupBox1.Controls.Add(this.label3);
             this.groupBox1.Controls.Add(this.EnableTimerCheckBox);
+            this.groupBox1.Controls.Add(this.PreventAfkCheckBox);
             this.groupBox1.Location = new System.Drawing.Point(162, 34);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(197, 262);
+            this.groupBox1.Size = new System.Drawing.Size(197, 281);
             this.groupBox1.TabIndex = 5;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Options";
@@ -171,7 +172,7 @@ namespace Bitfish
             "Blump Family Fishing Pole",
             "Darkwood Fishing Pole",
             "Crafty\'s Pole"});
-            this.FishingPoleSelector.Location = new System.Drawing.Point(9, 204);
+            this.FishingPoleSelector.Location = new System.Drawing.Point(6, 224);
             this.FishingPoleSelector.Name = "FishingPoleSelector";
             this.FishingPoleSelector.Size = new System.Drawing.Size(180, 21);
             this.FishingPoleSelector.TabIndex = 18;
@@ -180,7 +181,7 @@ namespace Bitfish
             // AutoEquipCheckbox
             // 
             this.AutoEquipCheckbox.AutoSize = true;
-            this.AutoEquipCheckbox.Location = new System.Drawing.Point(9, 181);
+            this.AutoEquipCheckbox.Location = new System.Drawing.Point(9, 200);
             this.AutoEquipCheckbox.Name = "AutoEquipCheckbox";
             this.AutoEquipCheckbox.Size = new System.Drawing.Size(136, 17);
             this.AutoEquipCheckbox.TabIndex = 14;
@@ -202,7 +203,7 @@ namespace Bitfish
             // SaveOptions
             // 
             this.SaveOptions.Enabled = false;
-            this.SaveOptions.Location = new System.Drawing.Point(8, 231);
+            this.SaveOptions.Location = new System.Drawing.Point(6, 251);
             this.SaveOptions.Name = "SaveOptions";
             this.SaveOptions.Size = new System.Drawing.Size(182, 24);
             this.SaveOptions.TabIndex = 7;
@@ -282,6 +283,19 @@ namespace Bitfish
             this.EnableTimerCheckBox.UseVisualStyleBackColor = true;
             this.EnableTimerCheckBox.CheckedChanged += new System.EventHandler(this.EnableTimerCheckBox_CheckedChanged);
             // 
+            // PreventAfkCheckBox
+            // 
+            this.PreventAfkCheckBox.AutoSize = true;
+            this.PreventAfkCheckBox.Checked = true;
+            this.PreventAfkCheckBox.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.PreventAfkCheckBox.Location = new System.Drawing.Point(9, 178);
+            this.PreventAfkCheckBox.Name = "PreventAfkCheckBox";
+            this.PreventAfkCheckBox.Size = new System.Drawing.Size(71, 17);
+            this.PreventAfkCheckBox.TabIndex = 21;
+            this.PreventAfkCheckBox.Text = "Stop AFK";
+            this.PreventAfkCheckBox.UseVisualStyleBackColor = true;
+            this.PreventAfkCheckBox.CheckedChanged += new System.EventHandler(this.PreventAfkCheckBox_CheckedChanged);
+            // 
             // CurrentSessionBox
             // 
             this.CurrentSessionBox.Controls.Add(this.OpenLogButton);
@@ -357,7 +371,7 @@ namespace Bitfish
             // 
             this.label2.AutoSize = true;
             this.label2.ForeColor = System.Drawing.SystemColors.ButtonShadow;
-            this.label2.Location = new System.Drawing.Point(20, 272);
+            this.label2.Location = new System.Drawing.Point(12, 296);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(121, 13);
             this.label2.TabIndex = 19;
@@ -367,18 +381,19 @@ namespace Bitfish
             // 
             this.label4.AutoSize = true;
             this.label4.ForeColor = System.Drawing.SystemColors.ButtonShadow;
-            this.label4.Location = new System.Drawing.Point(51, 257);
+            this.label4.Location = new System.Drawing.Point(43, 283);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(62, 13);
             this.label4.TabIndex = 20;
             this.label4.Text = "Bitfish 1.0.0";
+            this.label4.Click += new System.EventHandler(this.label4_Click);
             // 
             // BitfishForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.Control;
-            this.ClientSize = new System.Drawing.Size(368, 304);
+            this.ClientSize = new System.Drawing.Size(377, 327);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.RetryButton);
@@ -435,6 +450,7 @@ namespace Bitfish
         private System.Windows.Forms.CheckBox WintergraspCheckbox;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label4;
+        private System.Windows.Forms.CheckBox PreventAfkCheckBox;
     }
 }
 
