@@ -7,7 +7,7 @@ Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. T
 * Hearthstone
 * Nearby player tracker
   * Bot stores player id of close players and if a player id has been too close for too long it will stop the fishing.
-* Inventory tracker (can cause game crash)
+* Inventory tracker (stop when inventory is full — ERROR #132 crash fixed)
 * Wintergrasp timer
 * Auto equip fishing pole
 * Interrupt if player moved
@@ -15,6 +15,10 @@ Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. T
 * Stop AFK
 * Automatic reconnect when logging out and back in with the program open
 * Fixed ERROR #132 crash when looting the bobber (direct click on the object instead of InteractUnit)
+
+## Download
+
+Download the ready-to-use build from the [latest release](https://github.com/grimgravy/bitfish-Wotlk/releases/latest) — no Visual Studio needed. Unzip, start WoW, then run `Bitfish.exe`.
 
 ## How to
 
