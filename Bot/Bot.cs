@@ -157,11 +157,21 @@ namespace Bitfish
             Point fishingPosition = mem.ReadPlayerPosition();
 
             bool inWintergrasp = func.IsPlayerInWG();
-            int wgStartTime = 0;
+            int wgStartTime = -1;
             if (inWintergrasp)
             {
-                wgStartTime = func.GetWGTimer() + session.startTime;
-                Console.WriteLine($"[{session.seconds}] Wintergrasp will start at: [{wgStartTime}]");
+                int wgWait = func.GetWGTimer();
+                if (wgWait > 0)
+                {
+                    wgStartTime = wgWait + session.startTime;
+                    BitfishForm.instance.Log(
+                        $"Wintergrasp: next battle in {wgWait / 60} min.");
+                }
+                else
+                {
+                    BitfishForm.instance.Log(
+                        "Wintergrasp: battle timer unknown (in progress?), fishing normally.");
+                }
             }
 
             // wait a global for fish pole equip
@@ -229,7 +239,7 @@ namespace Bitfish
                     break;
                 }
 
-                if (inWintergrasp && config.Wintergrasp)
+                if (inWintergrasp && config.Wintergrasp && wgStartTime > 0)
                 {
                     if (session.seconds > wgStartTime - 300)
                     {

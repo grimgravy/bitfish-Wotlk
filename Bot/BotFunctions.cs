@@ -214,11 +214,24 @@ namespace Bitfish
         /// <returns>The number of seconds until the next Wintergrasp battle, or nil if currently in progress.</returns>
         internal int GetWGTimer()
         {
-            mem.LuaDoString($"seconds = GetWintergraspWaitTime()");
-            string res = mem.LuaGetLocalizedText("seconds");
-            if(res.Length != 0)
-                return Convert.ToInt32(res);
-            return 0;
+            // Returns -1 when unknown (battle in progress returns nil,
+            // or the read fails). Returning 0 made the bot think the
+            // battle starts right now and stop immediately in
+            // Wintergrasp; Convert.ToInt32 also threw on "nil".
+            try
+            {
+                mem.LuaDoString("seconds = GetWintergraspWaitTime()");
+                string res = mem.LuaGetLocalizedText("seconds");
+                int seconds;
+                if (!string.IsNullOrWhiteSpace(res)
+                    && int.TryParse(res.Trim(), out seconds) && seconds > 0)
+                    return seconds;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("GetWGTimer failed: " + ex.Message);
+            }
+            return -1;
         }
 
         /// <summary>
@@ -227,12 +240,18 @@ namespace Bitfish
         /// <returns>The Zone name</returns>
         internal bool IsPlayerInWG()
         {
-            mem.LuaDoString("zone = GetZoneText()");
-            string currentZone = mem.LuaGetLocalizedText("zone");
-            Console.WriteLine($"We are in: [{currentZone}]");
-            if (currentZone == "Wintergrasp")
-                return true;
-            else return false;
+            try
+            {
+                mem.LuaDoString("zone = GetZoneText()");
+                string currentZone = mem.LuaGetLocalizedText("zone");
+                Console.WriteLine($"We are in: [{currentZone}]");
+                return currentZone != null && currentZone.Trim() == "Wintergrasp";
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("IsPlayerInWG failed: " + ex.Message);
+                return false;
+            }
         }
 
         /// <summary>
