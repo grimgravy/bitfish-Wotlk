@@ -133,11 +133,40 @@ namespace Bitfish
         /// <returns>true if fish is hooked, otherwise false</returns>
         internal bool ReadBobberStatus(GameObject bobber)
         {
-            byte bobbing = blackMagic.ReadByte(bobber.address + Offsets.ObjManager.BOBBING);
-            if (bobbing == 1)
-                return true;
-            else
+            try
+            {
+                byte bobbing = blackMagic.ReadByte(bobber.address + Offsets.ObjManager.BOBBING);
+                return bobbing == 1;
+            }
+            catch
+            {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Cheap check that the bobber object is still the same live
+        /// object before clicking it: two single reads (type + guid)
+        /// instead of re-scanning the whole object list. Clicking a
+        /// despawned bobber crashes WoW with ERROR #132 at 007225E7
+        /// (null this), seen in Dalaran sewers on 2026-12-22.
+        /// </summary>
+        internal bool IsBobberAlive(GameObject bobber)
+        {
+            try
+            {
+                if (bobber == null || bobber.address == 0 || bobber.guid == 0)
+                    return false;
+                int type = blackMagic.ReadInt(bobber.address + Offsets.ObjManager.TYPE);
+                if (type != (int)ObjectManager.WowObjectType.GameObject)
+                    return false;
+                ulong guid = blackMagic.ReadUInt64(bobber.address + Offsets.ObjManager.GUID);
+                return guid == bobber.guid;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         internal void LuaDoString(string command)

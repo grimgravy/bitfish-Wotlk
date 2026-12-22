@@ -315,11 +315,21 @@ namespace Bitfish
                     // boia morta derruba o WoW com #132 (0x00000008).
                     // Agora: rebusca a boia NA HORA e clica rápido, sem
                     // a espera longa entre detectar e clicar.
-                    // Click immediately: the bobber was just read
-                    // successfully, so re-scanning the whole object
-                    // list here (slow in crowded Dalaran) only gave
-                    // the fish time to get away.
-
+                    // Fast alive check (two reads) instead of the old
+                    // full object-list re-scan, which was slow in
+                    // crowded Dalaran and let fish get away. Clicking
+                    // a despawned bobber crashes WoW (#132), so never
+                    // click without this check.
+                    if (!mem.IsBobberAlive(bobber))
+                    {
+                        BitfishForm.instance.Log("Bobber gone before loot, skipping this fish.");
+                        prevBobbers.Enqueue(bobber.guid);
+                        if (prevBobbers.Count > 5)
+                            prevBobbers.Dequeue();
+                        fails++;
+                        Thread.Sleep(1000);
+                        continue;
+                    }
                     Thread.Sleep(random.Next(100) + 50);
                     mem.LuaMouseoverInteract(bobber);
 
