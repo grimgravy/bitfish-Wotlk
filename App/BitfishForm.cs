@@ -435,6 +435,8 @@ namespace Bitfish
             WintergraspCheckbox.Checked = cfg.Wintergrasp;
             PreventAfkCheckBox.Checked = cfg.PreventAfk;
             SoundAlertsCheckBox.Checked = cfg.SoundAlerts;
+            ShowLogCheckBox.Checked = cfg.ShowLog;
+            ApplyShowLog();
         }
 
         private int GetCurrentOptionChecksum()
@@ -450,7 +452,8 @@ namespace Bitfish
                 (WintergraspCheckbox.Checked ? 1 : 0) << 11 |
                 (PreventAfkCheckBox.Checked ? 1 : 0) << 12 |
                 (SoundAlertsCheckBox.Checked ? 1 : 0) << 13 |
-                (int)TimerDuration.Value << 14;
+                (ShowLogCheckBox.Checked ? 1 : 0) << 14 |
+                (int)TimerDuration.Value << 15;
         }
 
         /// <summary>
@@ -518,6 +521,20 @@ namespace Bitfish
             CompareChecksum();
         }
 
+        private void ShowLogCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            CompareChecksum();
+            ApplyShowLog();
+        }
+
+        /// <summary>Shows/hides the log box and shrinks the window with it.</summary>
+        private void ApplyShowLog()
+        {
+            bool show = ShowLogCheckBox.Checked;
+            LogBox.Visible = show;
+            ClientSize = new System.Drawing.Size(ClientSize.Width, show ? 440 : 345);
+        }
+
         /// <summary>
         /// Reads current option values and creates a config out of it
         /// </summary>
@@ -537,7 +554,8 @@ namespace Bitfish
                 FishingPole = FishingPoleSelector.SelectedIndex,
                 Wintergrasp = WintergraspCheckbox.Checked,
                 PreventAfk = PreventAfkCheckBox.Checked,
-                SoundAlerts = SoundAlertsCheckBox.Checked
+                SoundAlerts = SoundAlertsCheckBox.Checked,
+                ShowLog = ShowLogCheckBox.Checked
             };
         }
 

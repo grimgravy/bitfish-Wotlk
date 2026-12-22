@@ -53,6 +53,7 @@
             this.LastCatchLabel = new System.Windows.Forms.Label();
             this.StopsLabel = new System.Windows.Forms.Label();
             this.LogBox = new System.Windows.Forms.ListBox();
+            this.ShowLogCheckBox = new System.Windows.Forms.CheckBox();
             this.CurrentSessionBox = new System.Windows.Forms.GroupBox();
             this.OpenLogButton = new System.Windows.Forms.Button();
             this.TimerLabel = new System.Windows.Forms.Label();
@@ -386,6 +387,19 @@
             this.LogBox.Size = new System.Drawing.Size(352, 95);
             this.LogBox.TabIndex = 21;
             // 
+            // ShowLogCheckBox
+            // 
+            this.ShowLogCheckBox.AutoSize = true;
+            this.ShowLogCheckBox.Checked = true;
+            this.ShowLogCheckBox.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.ShowLogCheckBox.Location = new System.Drawing.Point(7, 316);
+            this.ShowLogCheckBox.Name = "ShowLogCheckBox";
+            this.ShowLogCheckBox.Size = new System.Drawing.Size(76, 17);
+            this.ShowLogCheckBox.TabIndex = 23;
+            this.ShowLogCheckBox.Text = "Show log";
+            this.ShowLogCheckBox.UseVisualStyleBackColor = true;
+            this.ShowLogCheckBox.CheckedChanged += new System.EventHandler(this.ShowLogCheckBox_CheckedChanged);
+            // 
             // ConfirmProcessButton
             // 
             this.ConfirmProcessButton.Location = new System.Drawing.Point(284, 9);
@@ -452,6 +466,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.Control;
             this.ClientSize = new System.Drawing.Size(377, 440);
+            this.Controls.Add(this.ShowLogCheckBox);
             this.Controls.Add(this.LogBox);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.label2);
@@ -515,6 +530,7 @@
         private System.Windows.Forms.Label LastCatchLabel;
         private System.Windows.Forms.Label StopsLabel;
         private System.Windows.Forms.ListBox LogBox;
+        private System.Windows.Forms.CheckBox ShowLogCheckBox;
     }
 }
 

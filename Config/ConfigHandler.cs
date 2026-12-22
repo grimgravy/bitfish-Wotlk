@@ -18,6 +18,7 @@ namespace Bitfish
         public bool Wintergrasp { get; set; }
         public bool PreventAfk { get; set; } = true;
         public bool SoundAlerts { get; set; } = true;
+        public bool ShowLog { get; set; } = true;
     }
 
     public class ConfigHandler
@@ -91,7 +92,8 @@ namespace Bitfish
                 (config.Wintergrasp ? 1 : 0) << 11 |
                 (config.PreventAfk ? 1 : 0) << 12 |
                 (config.SoundAlerts ? 1 : 0) << 13 |
-                config.TimerDuration << 14;
+                (config.ShowLog ? 1 : 0) << 14 |
+                config.TimerDuration << 15;
         }
 
         internal int GetChecksum()
