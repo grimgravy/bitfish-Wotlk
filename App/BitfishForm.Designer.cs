@@ -220,7 +220,7 @@
             // 
             // TimerDuration
             // 
-            this.TimerDuration.Location = new System.Drawing.Point(170, 18);
+            this.TimerDuration.Location = new System.Drawing.Point(155, 18);
             this.TimerDuration.Maximum = new decimal(new int[] {
             1000,
             0,
@@ -273,7 +273,7 @@
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(218, 21);
+            this.label3.Location = new System.Drawing.Point(203, 21);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(44, 13);
             this.label3.TabIndex = 9;
