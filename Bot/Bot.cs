@@ -524,7 +524,7 @@ namespace Bitfish
             try
             {
                 mem.LuaDoString(
-                    "BITFISH_WHISPER='' BITFISH_RARE='' " +
+                    "BITFISH_WHISPER=BITFISH_WHISPER or '' BITFISH_RARE=BITFISH_RARE or '' " +
                     "if not BITFISH_FRAME then BITFISH_FRAME=CreateFrame('Frame') " +
                     "BITFISH_FRAME:RegisterEvent('CHAT_MSG_WHISPER') " +
                     "BITFISH_FRAME:RegisterEvent('CHAT_MSG_LOOT') " +
@@ -542,6 +542,11 @@ namespace Bitfish
         {
             try
             {
+                // /reload wipes the watcher frame; reinstall it
+                // (no-op when it still exists) so whisper/rare
+                // alerts keep working after a UI reload.
+                InstallChatWatcher();
+
                 string whisper = mem.LuaGetLocalizedText("BITFISH_WHISPER")?.Trim();
                 if (!string.IsNullOrEmpty(whisper))
                 {
