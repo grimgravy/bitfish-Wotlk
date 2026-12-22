@@ -239,15 +239,34 @@ namespace Bitfish
         /// <returns></returns>
         internal int ReadPlayerHealth()
         {
-            uint ptr = objManager.GetPlayerPointer();
-            int health = blackMagic.ReadInt(ptr + Offsets.ObjManager.HEALTH_OFFSET);
-            if (health < 0 || health > 55000 || ptr == 0)
+            // Returns -1 when health cannot be read (logged out, loading
+            // screen, WoW closed). Callers must not treat -1 as dead.
+            // Before this, ReadInt threw "ReadInt failed" and crashed the
+            // app when the bot stopped after leaving the world.
+            try
             {
-                Console.WriteLine("Player health seems off, getting new player pointer.");
-                objManager.FindPlayerPointer();
-                return ReadPlayerHealth();
+                uint ptr = objManager.GetPlayerPointer();
+                if (ptr == 0)
+                    return -1;
+                int health = blackMagic.ReadInt(ptr + Offsets.ObjManager.HEALTH_OFFSET);
+                if (health < 0 || health > 55000)
+                {
+                    Console.WriteLine("Player health seems off, getting new player pointer.");
+                    objManager.FindPlayerPointer();
+                    ptr = objManager.GetPlayerPointer();
+                    if (ptr == 0)
+                        return -1;
+                    health = blackMagic.ReadInt(ptr + Offsets.ObjManager.HEALTH_OFFSET);
+                    if (health < 0 || health > 55000)
+                        return -1;
+                }
+                return health;
             }
-            return health;
+            catch (Exception ex)
+            {
+                Console.WriteLine("ReadPlayerHealth failed: " + ex.Message);
+                return -1;
+            }
         }
 
         /// <summary>

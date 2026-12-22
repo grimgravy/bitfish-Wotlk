@@ -131,9 +131,18 @@ namespace Bitfish
         /// <returns>True if distance moved greater than 1, otherwise false</returns>
         internal bool HasPlayerMoved(Point fishPos)
         {
-            double d = Point.Distance(fishPos, mem.ReadPlayerPosition());
-            if (d > 1) return true;
-            else return false;
+            try
+            {
+                double d = Point.Distance(fishPos, mem.ReadPlayerPosition());
+                return d > 1;
+            }
+            catch (Exception ex)
+            {
+                // Out of world: the reconnect check at the top of the
+                // fishing loop handles it; do not crash here.
+                Console.WriteLine("HasPlayerMoved failed: " + ex.Message);
+                return false;
+            }
         }
 
         /// <summary>
@@ -143,10 +152,18 @@ namespace Bitfish
         /// <returns>True if current < previous</returns>
         internal bool IsPlayerInCombat()
         {
-            mem.LuaDoString("combat = UnitAffectingCombat('player')");
-            string combat = mem.LuaGetLocalizedText("combat");
-            if (combat.Length >= 1) return true;
-            else return false;
+            try
+            {
+                mem.LuaDoString("combat = UnitAffectingCombat('player')");
+                string combat = mem.LuaGetLocalizedText("combat");
+                return !string.IsNullOrEmpty(combat) && combat.Trim().Length >= 1
+                    && combat.Trim() != "nil" && combat.Trim() != "false";
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("IsPlayerInCombat failed: " + ex.Message);
+                return false;
+            }
         }
 
         /// <summary>
@@ -155,8 +172,8 @@ namespace Bitfish
         internal bool IsPlayerDead()
         {
             int health = mem.ReadPlayerHealth();
-            if (health <= 1) return true;
-            else return false;
+            // -1 means "could not read" (out of world), not dead.
+            return health >= 0 && health <= 1;
         }
 
         /// <summary>

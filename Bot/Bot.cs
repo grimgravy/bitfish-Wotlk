@@ -426,6 +426,16 @@ namespace Bitfish
             if (failed)
                 Console.WriteLine("The bot has been stopped due to too many failed fishing attempts!");
 
+            // If we are no longer in the world (logout, loading, WoW
+            // closed), there is nothing to release/hearthstone/logout.
+            // Reading player health here used to crash the app with
+            // "ReadInt failed".
+            if (!mem.StatusCheckObjectManager())
+            {
+                BitfishForm.instance.Log("Not in world anymore, skipping release/hearthstone/logout.");
+                return;
+            }
+
             bool dead = func.IsPlayerDead();
 
             if (dead)
