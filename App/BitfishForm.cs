@@ -75,6 +75,7 @@ namespace Bitfish
             trayMenu.Items.Add("Show", null, (s, e) => RestoreFromTray());
             trayMenu.Items.Add("Start fishing", null, (s, e) => { if (!running) StartButton_Click(s, e); });
             trayMenu.Items.Add("Stop", null, (s, e) => { if (running) StopButton_Click(s, e); });
+            trayMenu.Items.Add("Check for updates", null, (s, e) => CheckForUpdates(true));
             trayMenu.Items.Add("Exit", null, (s, e) => Close());
             trayIcon.ContextMenuStrip = trayMenu;
             trayIcon.DoubleClick += (s, e) => RestoreFromTray();
@@ -83,6 +84,7 @@ namespace Bitfish
             RegisterHotKey(Handle, HOTKEY_ID, 0x0002 /* MOD_CONTROL */, 0x78 /* F9 */);
 
             Log("Bitfish 1.1.0 started. Ctrl+F9 starts/stops fishing.");
+            CheckForUpdates(false);
         }
 
         private string currentSeasonalEvent;
@@ -100,6 +102,38 @@ namespace Bitfish
                 currentSeasonalEvent = eventName;
                 if (eventName != null)
                     Log("Seasonal icon: " + eventName);
+            }
+        }
+
+        /// <summary>
+        /// Checks GitHub for a newer release. On startup it only speaks
+        /// up when there is an update; from the tray menu it always
+        /// reports the result.
+        /// </summary>
+        private async void CheckForUpdates(bool manual)
+        {
+            if (manual)
+                Log("Checking for updates...");
+            UpdateChecker.UpdateInfo update = await UpdateChecker.CheckAsync();
+            if (update == null)
+            {
+                if (manual)
+                    Log($"You are up to date (version {UpdateChecker.CurrentVersion}).");
+                return;
+            }
+
+            Log($"Update available: {update.Tag} (you have {UpdateChecker.CurrentVersion}).");
+            trayIcon.ShowBalloonTip(5000, "Bitfish update available",
+                $"Version {update.Tag} is available on GitHub.", ToolTipIcon.Info);
+            DialogResult answer = MessageBox.Show(
+                $"A new Bitfish version is available: {update.Tag}\n" +
+                $"You are running {UpdateChecker.CurrentVersion}.\n\n" +
+                "Open the download page now?",
+                "Bitfish update", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (answer == DialogResult.Yes)
+            {
+                try { Process.Start(update.DownloadUrl); }
+                catch (Exception ex) { Log("Could not open download page: " + ex.Message); }
             }
         }
 
