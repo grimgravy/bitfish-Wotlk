@@ -375,6 +375,26 @@ namespace Bitfish
             StartButton.Enabled = true;
         }
 
+        /// <summary>Shows the waiting-to-reconnect state in the status label.</summary>
+        internal void SetWaitingReconnect(bool waiting)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(() => SetWaitingReconnect(waiting)));
+                return;
+            }
+            if (waiting)
+            {
+                StatusLabel.Text = T("Waiting for Wow...", "Aguardando o Wow...");
+                StatusLabel.ForeColor = Color.DarkOrange;
+            }
+            else if (running)
+            {
+                StatusLabel.Text = T("Fishing ...", "Pescando ...");
+                StatusLabel.ForeColor = Color.Green;
+            }
+        }
+
         private bool starting;
 
         private async void StartButton_Click(object sender, EventArgs e)

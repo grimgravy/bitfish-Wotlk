@@ -178,6 +178,7 @@ namespace Bitfish
             if (config.AutoEquip)
                 Thread.Sleep(1000);
 
+            DateTime? outOfWorldSince = null;
             while (fails < maxFails)
             {
                 // Item 3: se o jogador saiu do jogo no meio da pescaria,
@@ -185,12 +186,30 @@ namespace Bitfish
                 // Sem isso, 6 tentativas sem bobber paravam o bot sozinho.
                 if (!mem.StatusCheckObjectManager())
                 {
-                    BitfishForm.instance.Log("Lost connection to Wow, waiting to reconnect...");
+                    if (CancellationPending(worker, e))
+                        break;
+                    if (outOfWorldSince == null)
+                    {
+                        outOfWorldSince = DateTime.Now;
+                        BitfishForm.instance.Log("Lost connection to Wow, waiting to reconnect...");
+                        BitfishForm.instance.SetWaitingReconnect(true);
+                    }
+                    // Game closed / logged out for good: stop after
+                    // 60 seconds instead of waiting forever with the
+                    // window still showing "Fishing".
+                    if ((DateTime.Now - outOfWorldSince.Value).TotalSeconds > 60)
+                    {
+                        BitfishForm.instance.Log("Wow not found for 60s, stopping.");
+                        stopReason = "lost connection to Wow";
+                        break;
+                    }
                     try
                     {
                         if (mem.Reconnect())
                         {
                             BitfishForm.instance.Log("Reconnected to Wow.");
+                            BitfishForm.instance.SetWaitingReconnect(false);
+                            outOfWorldSince = null;
                             fails = 0;
                             fishingPosition = mem.ReadPlayerPosition();
                         }
@@ -202,6 +221,7 @@ namespace Bitfish
                     Thread.Sleep(2000);
                     continue;
                 }
+                outOfWorldSince = null;
 
                 #region BreakEvents
 
