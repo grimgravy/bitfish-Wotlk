@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 
 namespace Bitfish
 {
@@ -374,18 +375,37 @@ namespace Bitfish
             StartButton.Enabled = true;
         }
 
-        private void StartButton_Click(object sender, EventArgs e)
+        private bool starting;
+
+        private async void StartButton_Click(object sender, EventArgs e)
         {
+            if (starting || running)
+                return;
+            starting = true;
+            StartButton.Enabled = false;
+            StatusLabel.Text = T("Connecting...", "Conectando...");
+            StatusLabel.ForeColor = Color.DarkOrange;
             Log("Starting fishing...");
-            bot.Start(out bool started);
-            if(started)
+            // Bot.Start may wait up to 2 minutes for the player to
+            // enter the world; run it off the UI thread so the
+            // window does not freeze ("not responding") meanwhile.
+            bool started = await Task.Run(() =>
+            {
+                bot.Start(out bool ok);
+                return ok;
+            });
+            starting = false;
+            if (started)
             {
                 UpdateStatus(true);
                 CurrentSessionBox.Visible = true;
                 Log("Fishing started.");
             }
             else
+            {
+                StartButton.Enabled = true;
                 Log("Could not start: enter the world first.");
+            }
         }
 
         private void StopButton_Click(object sender, EventArgs e)
@@ -400,6 +420,11 @@ namespace Bitfish
         /// <param name="status"></param>
         internal void UpdateStatus(bool running, bool memoryError = false)
         {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(() => UpdateStatus(running, memoryError)));
+                return;
+            }
             if (memoryError)
             {
                 StatusLabel.Text = T("Please enter world before starting", "Entre no mundo antes de começar");
