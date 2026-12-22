@@ -114,6 +114,27 @@ namespace Bitfish
         /// Checks if the timer has expired
         /// </summary>
         /// <returns></returns>
+        /// <summary>
+        /// True when the Dungeon Finder proposal popup is showing.
+        /// Fishing through the teleport/loading despawns the bobber
+        /// mid-click and crashed WoW (#132, Dalaran sewers 2026-12-22),
+        /// so the bot stops as soon as the call comes in.
+        /// </summary>
+        internal bool IsDungeonFinderCalling()
+        {
+            try
+            {
+                mem.LuaDoString("BITFISH_LFG = select(1, GetLFGProposal()) and 1 or 0");
+                string res = mem.LuaGetLocalizedText("BITFISH_LFG");
+                return !string.IsNullOrWhiteSpace(res) && res.Trim() == "1";
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("IsDungeonFinderCalling failed: " + ex.Message);
+                return false;
+            }
+        }
+
         internal bool HasTimerExpired(Bot.Stats session)
         {
             if (!config.EnableTimer)

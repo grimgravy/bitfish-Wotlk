@@ -225,6 +225,13 @@ namespace Bitfish
                     break;
                 }
 
+                if (func.IsDungeonFinderCalling())
+                {
+                    BitfishForm.instance.Log("Dungeon Finder called, stopping fishing.");
+                    stopReason = "dungeon finder called";
+                    break;
+                }
+
                 if (func.HasTimerExpired(session))
                 {
                     Console.WriteLine("Timer has expired.");
@@ -299,6 +306,11 @@ namespace Bitfish
                     {
                         break;
                     }
+
+                    // Dungeon Finder popup mid-cast: abandon this cast
+                    // (the main loop stop check handles the rest).
+                    if (ticks % 5 == 0 && func.IsDungeonFinderCalling())
+                        break;
 
                     Thread.Sleep(200);
                     fish = mem.ReadBobberStatus(bobber);
