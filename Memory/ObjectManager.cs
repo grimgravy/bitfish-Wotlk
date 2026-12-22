@@ -20,7 +20,11 @@ namespace Bitfish
             AreaTrigger = 9
         }
 
-        public const int SIZE = 512;
+        // Wintergrasp has far more than 512 objects around the fortress;
+        // the bobber sat beyond the old limit and was never found there,
+        // while quiet fishing spots worked. Scan deeper, with cycle
+        // protection below.
+        public const int SIZE = 8192;
 
         private readonly BlackMagic blackMagic;
         private uint listStart;
@@ -66,9 +70,12 @@ namespace Bitfish
         internal GameObject Dump(Queue<ulong> blacklist, Point player)
         {
             uint curr = blackMagic.ReadUInt(listStart);
+            var seen = new HashSet<uint>();
 
             for(int i = 0; i < SIZE; i++)
             {
+                if (curr == 0 || !seen.Add(curr))
+                    break;
                 int type = blackMagic.ReadInt(curr + Offsets.ObjManager.TYPE);
 
                 if (type < 0 || type > 40)
@@ -122,9 +129,12 @@ namespace Bitfish
             int playerCount = 0;
 
             uint curr = blackMagic.ReadUInt(listStart);
+            var seen = new HashSet<uint>();
 
             for (int i = 0; i < SIZE; i++)
             {
+                if (curr == 0 || !seen.Add(curr))
+                    break;
                 int type = blackMagic.ReadInt(curr + Offsets.ObjManager.TYPE);
 
                 if (type < 0 || type > 40)
@@ -156,9 +166,12 @@ namespace Bitfish
         internal void FindPlayerPointer()
         {
             uint curr = blackMagic.ReadUInt(listStart);
+            var seen = new HashSet<uint>();
 
             for (int i = 0; i < SIZE; i++)
             {
+                if (curr == 0 || !seen.Add(curr))
+                    break;
                 int type = blackMagic.ReadInt(curr + Offsets.ObjManager.TYPE);
 
                 if (type < 0 || type > 40)
