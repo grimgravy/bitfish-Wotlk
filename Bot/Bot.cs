@@ -284,7 +284,7 @@ namespace Bitfish
                 }
 
                 bool fish = false;  // fish hooked?
-                int timeout = 44;   // 44 x 500ms = 22s (full fishing channel)
+                int timeout = 110;  // 110 x 200ms = 22s (full fishing channel)
                 int ticks = 0;
 
                 // wait for fish to hook.
@@ -300,7 +300,7 @@ namespace Bitfish
                         break;
                     }
 
-                    Thread.Sleep(500);
+                    Thread.Sleep(200);
                     fish = mem.ReadBobberStatus(bobber);
                     ticks++;
                 }
@@ -315,28 +315,12 @@ namespace Bitfish
                     // boia morta derruba o WoW com #132 (0x00000008).
                     // Agora: rebusca a boia NA HORA e clica rápido, sem
                     // a espera longa entre detectar e clicar.
-                    if (!mem.StatusCheckObjectManager())
-                    {
-                        Console.WriteLine("Object Manager sumiu antes do loot, pulando este peixe.");
-                        fails++;
-                        Thread.Sleep(2000);
-                        continue;
-                    }
+                    // Click immediately: the bobber was just read
+                    // successfully, so re-scanning the whole object
+                    // list here (slow in crowded Dalaran) only gave
+                    // the fish time to get away.
 
-                    // Rebusca: se a boia não está mais na lista de objetos,
-                    // ela já sumiu — não clica.
-                    GameObject fresh = mem.FindBobber(prevBobbers);
-                    if (fresh == null || fresh.guid != bobber.guid)
-                    {
-                        Console.WriteLine("Boia sumiu antes do loot, pulando este peixe.");
-                        fails++;
-                        Thread.Sleep(2000);
-                        continue;
-                    }
-                    bobber = fresh;
-
-                    // Clica rápido: só 200-500ms, não 1,5-2,5s.
-                    Thread.Sleep(random.Next(300) + 200);
+                    Thread.Sleep(random.Next(100) + 50);
                     mem.LuaMouseoverInteract(bobber);
 
                     // Collect the loot ourselves: OnRightClickObject only
