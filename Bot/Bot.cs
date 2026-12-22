@@ -327,6 +327,15 @@ namespace Bitfish
                     // Clica rápido: só 200-500ms, não 1,5-2,5s.
                     Thread.Sleep(random.Next(300) + 200);
                     mem.LuaMouseoverInteract(bobber);
+
+                    // Collect the loot ourselves: OnRightClickObject only
+                    // opens the loot window unless the player has Auto
+                    // Loot enabled in Interface options. Without this the
+                    // fish stayed in the window and was lost on recast.
+                    Thread.Sleep(500);
+                    mem.LuaDoString("for i=1,GetNumLootItems() do LootSlot(i) ConfirmLootSlot(i) end");
+                    Thread.Sleep(300);
+                    mem.LuaDoString("CloseLoot()");
                     session.fishCaught++;
                     worker.ReportProgress(session.fishCaught);
 
