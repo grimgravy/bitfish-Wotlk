@@ -58,6 +58,12 @@ namespace Bitfish
             ConfirmProcessButton.Visible = false;
             processFound = false;
 
+            // Seasonal icon by calendar event (Santa hat at Christmas, etc.).
+            ApplySeasonalIcon();
+            var seasonTimer = new Timer { Interval = 60 * 60 * 1000 };
+            seasonTimer.Tick += (s, e) => ApplySeasonalIcon();
+            seasonTimer.Start();
+
             // Tray icon: minimize hides to tray, double-click restores.
             trayIcon = new NotifyIcon
             {
@@ -77,6 +83,24 @@ namespace Bitfish
             RegisterHotKey(Handle, HOTKEY_ID, 0x0002 /* MOD_CONTROL */, 0x78 /* F9 */);
 
             Log("Bitfish 1.1.0 started. Ctrl+F9 starts/stops fishing.");
+        }
+
+        private string currentSeasonalEvent;
+
+        private void ApplySeasonalIcon()
+        {
+            Icon seasonal = SeasonalIcon.GetIcon(DateTime.Now, out string eventName);
+            if (seasonal == null)
+                return;
+            Icon = seasonal;
+            if (trayIcon != null)
+                trayIcon.Icon = seasonal;
+            if (eventName != currentSeasonalEvent)
+            {
+                currentSeasonalEvent = eventName;
+                if (eventName != null)
+                    Log("Seasonal icon: " + eventName);
+            }
         }
 
         private void RestoreFromTray()

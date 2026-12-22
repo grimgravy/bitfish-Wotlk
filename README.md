@@ -20,6 +20,7 @@ Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. T
 * Sound alerts (optional): whisper received, rare+ loot, bot stopped on its own
 * Minimize to tray with Start/Stop menu
 * Global hotkey Ctrl+F9 to start/stop fishing
+* Seasonal icon by calendar event (Santa hat at Christmas, witch hat at Hallow's End, bunny ears at Noblegarden, hearts on Valentine's, party hat on New Year, flames at Midsummer)
 
 ## Download
 

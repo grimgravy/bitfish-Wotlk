@@ -152,6 +152,7 @@
     <Compile Include="Memory\ObjectManager.cs" />
     <Compile Include="Common\Offsets.cs" />
     <Compile Include="Common\Point.cs" />
+    <Compile Include="Common\SeasonalIcon.cs" />
     <Compile Include="Memory\Hook.cs" />
     <Compile Include="Memory\Lua.cs" />
     <Compile Include="Program.cs" />
