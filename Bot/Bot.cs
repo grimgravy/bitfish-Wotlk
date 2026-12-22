@@ -135,7 +135,7 @@ namespace Bitfish
         private void BeginFishing()
         {
             mem.LuaDoString("CastSpellByName('Fishing')");
-            Thread.Sleep(1500);
+            Thread.Sleep(700);
         }
 
         /// <summary>
@@ -269,11 +269,11 @@ namespace Bitfish
                 // bobber object can take a moment to appear in the
                 // object list after the cast lands.
                 GameObject bobber = null;
-                for (int attempt = 0; attempt < 8 && bobber == null; attempt++)
+                for (int attempt = 0; attempt < 16 && bobber == null; attempt++)
                 {
                     bobber = mem.FindBobber(prevBobbers);
                     if (bobber == null)
-                        Thread.Sleep(500);
+                        Thread.Sleep(250);
                 }
                 if (bobber == null)
                 {
@@ -284,7 +284,7 @@ namespace Bitfish
                 }
 
                 bool fish = false;  // fish hooked?
-                int timeout = 44;   // 44 x 500ms = 22s (full fishing channel)
+                int timeout = 110;  // 110 x 200ms = 22s (full fishing channel)
                 int ticks = 0;
 
                 // wait for fish to hook.
@@ -300,7 +300,7 @@ namespace Bitfish
                         break;
                     }
 
-                    Thread.Sleep(500);
+                    Thread.Sleep(200);
                     fish = mem.ReadBobberStatus(bobber);
                     ticks++;
                 }
@@ -336,16 +336,16 @@ namespace Bitfish
                     bobber = fresh;
 
                     // Clica rápido: só 200-500ms, não 1,5-2,5s.
-                    Thread.Sleep(random.Next(300) + 200);
+                    Thread.Sleep(random.Next(150) + 100);
                     mem.LuaMouseoverInteract(bobber);
 
                     // Collect the loot ourselves: OnRightClickObject only
                     // opens the loot window unless the player has Auto
                     // Loot enabled in Interface options. Without this the
                     // fish stayed in the window and was lost on recast.
-                    Thread.Sleep(500);
+                    Thread.Sleep(250);
                     mem.LuaDoString("for i=1,GetNumLootItems() do LootSlot(i) ConfirmLootSlot(i) end");
-                    Thread.Sleep(300);
+                    Thread.Sleep(150);
                     mem.LuaDoString("CloseLoot()");
                     session.fishCaught++;
                     double lootSeconds = (DateTime.Now - castStart).TotalSeconds;
@@ -389,7 +389,7 @@ namespace Bitfish
                 // tentando ler 0x00000008. Agora só há UM clique, e só
                 // quando fish == true, dentro do if acima.
                 PollChatWatcher();
-                Thread.Sleep(random.Next(500) + 1000);
+                Thread.Sleep(random.Next(300) + 300);
             }
 
             if (fails == maxFails)
