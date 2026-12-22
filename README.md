@@ -15,6 +15,11 @@ Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. T
 * Stop AFK
 * Automatic reconnect when logging out and back in with the program open
 * Fixed ERROR #132 crash when looting the bobber (direct click on the object instead of InteractUnit)
+* Session stats: fish caught, fish/hour, last catch, stop count with reason
+* Log window in the app (also saved to `bitfish.log`, Open Log button)
+* Sound alerts (optional): whisper received, rare+ loot, bot stopped on its own
+* Minimize to tray with Start/Stop menu
+* Global hotkey Ctrl+F9 to start/stop fishing
 
 ## Download
 

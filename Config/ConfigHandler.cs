@@ -17,6 +17,7 @@ namespace Bitfish
         public int FishingPole { get; set; }
         public bool Wintergrasp { get; set; }
         public bool PreventAfk { get; set; } = true;
+        public bool SoundAlerts { get; set; } = true;
     }
 
     public class ConfigHandler
@@ -88,7 +89,9 @@ namespace Bitfish
                 (config.FishingPole << 6) |
                 (config.NearbyPlayer ? 1 : 0) << 10 |
                 (config.Wintergrasp ? 1 : 0) << 11 |
-                config.TimerDuration << 12;
+                (config.PreventAfk ? 1 : 0) << 12 |
+                (config.SoundAlerts ? 1 : 0) << 13 |
+                config.TimerDuration << 14;
         }
 
         internal int GetChecksum()

@@ -48,6 +48,11 @@
             this.label3 = new System.Windows.Forms.Label();
             this.EnableTimerCheckBox = new System.Windows.Forms.CheckBox();
             this.PreventAfkCheckBox = new System.Windows.Forms.CheckBox();
+            this.SoundAlertsCheckBox = new System.Windows.Forms.CheckBox();
+            this.FishPerHourLabel = new System.Windows.Forms.Label();
+            this.LastCatchLabel = new System.Windows.Forms.Label();
+            this.StopsLabel = new System.Windows.Forms.Label();
+            this.LogBox = new System.Windows.Forms.ListBox();
             this.CurrentSessionBox = new System.Windows.Forms.GroupBox();
             this.OpenLogButton = new System.Windows.Forms.Button();
             this.TimerLabel = new System.Windows.Forms.Label();
@@ -109,7 +114,7 @@
             this.FishCaughtLabel.Name = "FishCaughtLabel";
             this.FishCaughtLabel.Size = new System.Drawing.Size(66, 13);
             this.FishCaughtLabel.TabIndex = 4;
-            this.FishCaughtLabel.Text = "Fish Caught:";
+            this.FishCaughtLabel.Text = "Fish Caught: 0";
             // 
             // groupBox1
             // 
@@ -126,6 +131,7 @@
             this.groupBox1.Controls.Add(this.label3);
             this.groupBox1.Controls.Add(this.EnableTimerCheckBox);
             this.groupBox1.Controls.Add(this.PreventAfkCheckBox);
+            this.groupBox1.Controls.Add(this.SoundAlertsCheckBox);
             this.groupBox1.Location = new System.Drawing.Point(162, 34);
             this.groupBox1.Name = "groupBox1";
             this.groupBox1.Size = new System.Drawing.Size(197, 281);
@@ -296,23 +302,40 @@
             this.PreventAfkCheckBox.UseVisualStyleBackColor = true;
             this.PreventAfkCheckBox.CheckedChanged += new System.EventHandler(this.PreventAfkCheckBox_CheckedChanged);
             // 
+            // SoundAlertsCheckBox
+            // 
+            this.SoundAlertsCheckBox.AutoSize = true;
+            this.SoundAlertsCheckBox.Checked = true;
+            this.SoundAlertsCheckBox.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.SoundAlertsCheckBox.Location = new System.Drawing.Point(92, 178);
+            this.SoundAlertsCheckBox.Name = "SoundAlertsCheckBox";
+            this.SoundAlertsCheckBox.Size = new System.Drawing.Size(91, 17);
+            this.SoundAlertsCheckBox.TabIndex = 22;
+            this.SoundAlertsCheckBox.Text = "Sound alerts";
+            this.SoundAlertsCheckBox.UseVisualStyleBackColor = true;
+            this.SoundAlertsCheckBox.CheckedChanged += new System.EventHandler(this.SoundAlertsCheckBox_CheckedChanged);
+            // 
             // CurrentSessionBox
             // 
+            this.CurrentSessionBox.Controls.Add(this.StopsLabel);
+            this.CurrentSessionBox.Controls.Add(this.LastCatchLabel);
+            this.CurrentSessionBox.Controls.Add(this.FishPerHourLabel);
             this.CurrentSessionBox.Controls.Add(this.OpenLogButton);
             this.CurrentSessionBox.Controls.Add(this.TimerLabel);
             this.CurrentSessionBox.Controls.Add(this.FishCaughtLabel);
             this.CurrentSessionBox.Location = new System.Drawing.Point(7, 75);
             this.CurrentSessionBox.Name = "CurrentSessionBox";
-            this.CurrentSessionBox.Size = new System.Drawing.Size(149, 96);
+            this.CurrentSessionBox.Size = new System.Drawing.Size(149, 190);
             this.CurrentSessionBox.TabIndex = 14;
             this.CurrentSessionBox.TabStop = false;
             this.CurrentSessionBox.Text = "Current Session";
-            this.CurrentSessionBox.Visible = false;
+            this.CurrentSessionBox.Visible = true;
             // 
             // OpenLogButton
             // 
-            this.OpenLogButton.Enabled = false;
-            this.OpenLogButton.Location = new System.Drawing.Point(6, 66);
+            this.OpenLogButton.Enabled = true;
+            this.OpenLogButton.Location = new System.Drawing.Point(6, 154);
+            this.OpenLogButton.Click += new System.EventHandler(this.OpenLogButton_Click);
             this.OpenLogButton.Name = "OpenLogButton";
             this.OpenLogButton.Size = new System.Drawing.Size(137, 24);
             this.OpenLogButton.TabIndex = 6;
@@ -326,7 +349,42 @@
             this.TimerLabel.Name = "TimerLabel";
             this.TimerLabel.Size = new System.Drawing.Size(33, 13);
             this.TimerLabel.TabIndex = 5;
-            this.TimerLabel.Text = "Time:";
+            this.TimerLabel.Text = "Time: 0m 0s";
+            // 
+            // FishPerHourLabel
+            // 
+            this.FishPerHourLabel.AutoSize = true;
+            this.FishPerHourLabel.Location = new System.Drawing.Point(5, 56);
+            this.FishPerHourLabel.Name = "FishPerHourLabel";
+            this.FishPerHourLabel.Size = new System.Drawing.Size(70, 13);
+            this.FishPerHourLabel.TabIndex = 7;
+            this.FishPerHourLabel.Text = "Fish/hour: 0";
+            // 
+            // LastCatchLabel
+            // 
+            this.LastCatchLabel.AutoSize = true;
+            this.LastCatchLabel.Location = new System.Drawing.Point(5, 74);
+            this.LastCatchLabel.Name = "LastCatchLabel";
+            this.LastCatchLabel.Size = new System.Drawing.Size(72, 13);
+            this.LastCatchLabel.TabIndex = 8;
+            this.LastCatchLabel.Text = "Last catch: -";
+            // 
+            // StopsLabel
+            // 
+            this.StopsLabel.AutoSize = true;
+            this.StopsLabel.Location = new System.Drawing.Point(5, 92);
+            this.StopsLabel.Name = "StopsLabel";
+            this.StopsLabel.Size = new System.Drawing.Size(45, 13);
+            this.StopsLabel.TabIndex = 9;
+            this.StopsLabel.Text = "Stops: 0";
+            // 
+            // LogBox
+            // 
+            this.LogBox.FormattingEnabled = true;
+            this.LogBox.Location = new System.Drawing.Point(7, 335);
+            this.LogBox.Name = "LogBox";
+            this.LogBox.Size = new System.Drawing.Size(352, 95);
+            this.LogBox.TabIndex = 21;
             // 
             // ConfirmProcessButton
             // 
@@ -385,7 +443,7 @@
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(62, 13);
             this.label4.TabIndex = 20;
-            this.label4.Text = "Bitfish 1.0.0";
+            this.label4.Text = "Bitfish 1.1.0";
             this.label4.Click += new System.EventHandler(this.label4_Click);
             // 
             // BitfishForm
@@ -393,7 +451,8 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.Control;
-            this.ClientSize = new System.Drawing.Size(377, 327);
+            this.ClientSize = new System.Drawing.Size(377, 440);
+            this.Controls.Add(this.LogBox);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.RetryButton);
@@ -451,6 +510,11 @@
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.CheckBox PreventAfkCheckBox;
+        private System.Windows.Forms.CheckBox SoundAlertsCheckBox;
+        private System.Windows.Forms.Label FishPerHourLabel;
+        private System.Windows.Forms.Label LastCatchLabel;
+        private System.Windows.Forms.Label StopsLabel;
+        private System.Windows.Forms.ListBox LogBox;
     }
 }
 

@@ -36,6 +36,7 @@ namespace Bitfish
         // Tracks wheter the bot as failed to fish {maxFails} number times in a row
         private bool failed;
         private readonly int maxFails;
+        private string stopReason = "stopped by user";
 
         public Bot(MemoryReader mem)
         {
@@ -150,6 +151,9 @@ namespace Bitfish
             session.startTime = session.seconds;
             session.nextAfkTime = session.startTime + Stats.afkTime;
 
+            stopReason = "stopped by user";
+            InstallChatWatcher();
+
             Point fishingPosition = mem.ReadPlayerPosition();
 
             bool inWintergrasp = func.IsPlayerInWG();
@@ -171,12 +175,12 @@ namespace Bitfish
                 // Sem isso, 6 tentativas sem bobber paravam o bot sozinho.
                 if (!mem.StatusCheckObjectManager())
                 {
-                    Console.WriteLine("Perdi conexão com o WoW, aguardando voltar...");
+                    BitfishForm.instance.Log("Lost connection to Wow, waiting to reconnect...");
                     try
                     {
                         if (mem.Reconnect())
                         {
-                            Console.WriteLine("Reconectado ao WoW.");
+                            BitfishForm.instance.Log("Reconnected to Wow.");
                             fails = 0;
                             fishingPosition = mem.ReadPlayerPosition();
                         }
@@ -200,24 +204,28 @@ namespace Bitfish
                 if (func.IsPlayerDead())
                 {
                     Console.WriteLine("Player is dead.");
+                    stopReason = "player died";
                     break;
                 }
 
                 if (func.HasPlayerMoved(fishingPosition))
                 {
                     Console.WriteLine("Player has moved.");
+                    stopReason = "player moved";
                     break;
                 }
 
                 if (func.HasTimerExpired(session))
                 {
                     Console.WriteLine("Timer has expired.");
+                    stopReason = "timer expired";
                     break;
                 }
 
                 if (func.NearbyPlayers(40, 25, session))
                 {
                     Console.WriteLine("Detected nearby players for too long");
+                    stopReason = "player nearby for too long";
                     break;
                 }
 
@@ -226,6 +234,7 @@ namespace Bitfish
                     if (session.seconds > wgStartTime - 300)
                     {
                         Console.WriteLine("Wintergrasp is starting soon!");
+                    stopReason = "Wintergrasp starting soon";
                         break;
                     }
                 }
@@ -240,6 +249,8 @@ namespace Bitfish
                     KeyHandler.PressKey(0x27, 100); // Seta direita
                 }
 
+                PollChatWatcher();
+
                 // Start cast
                 BeginFishing();
 
@@ -248,7 +259,7 @@ namespace Bitfish
                 if (bobber == null)
                 {
                     fails++;
-                    Console.WriteLine("No bobber was found!");
+                    BitfishForm.instance.Log($"No bobber found (fail {fails}/{maxFails}).");
                     Thread.Sleep(2000);
                     continue;
                 }
@@ -323,13 +334,14 @@ namespace Bitfish
                         if (slots == 0)
                         {
                             Console.WriteLine("Inventory has no free slots left, stopping");
+                            stopReason = "inventory full";
                             break;
                         }
                     }
                 }
                 else
                 {
-                    Console.WriteLine("Failed to click on bobber");
+                    BitfishForm.instance.Log($"No bite this cast (fail {fails}/{maxFails}).");
                     // add guid to blacklist
                     prevBobbers.Enqueue(bobber.guid);
                     if (prevBobbers.Count > 5)
@@ -345,11 +357,15 @@ namespace Bitfish
                 // a boia sendo rastreada no momento da queda e o WoW
                 // tentando ler 0x00000008. Agora só há UM clique, e só
                 // quando fish == true, dentro do if acima.
+                PollChatWatcher();
                 Thread.Sleep(random.Next(500) + 1000);
             }
 
             if (fails == maxFails)
+            {
                 failed = true;
+                stopReason = "too many failed casts";
+            }
         }
 
         /// <summary>
@@ -400,6 +416,9 @@ namespace Bitfish
         {
             Console.WriteLine("Bot has been stopped.");
             BitfishForm.instance.UpdateStatus(false);
+            BitfishForm.instance.RegisterStop(stopReason);
+            if (stopReason != "stopped by user")
+                BitfishForm.instance.PlayAlert(failed);
 
             if (clock.IsBusy)
                 clock.CancelAsync();
@@ -442,6 +461,55 @@ namespace Bitfish
             }
             else if (config.LogoutWhenDone)
                 mem.LuaDoString("Logout()");
+        }
+
+        /// <summary>
+        /// Installs a small Lua frame in the game that records whispers
+        /// and rare+ loot into globals we can poll. 1.1.0 sound alerts.
+        /// </summary>
+        private void InstallChatWatcher()
+        {
+            try
+            {
+                mem.LuaDoString(
+                    "BITFISH_WHISPER='' BITFISH_RARE='' " +
+                    "if not BITFISH_FRAME then BITFISH_FRAME=CreateFrame('Frame') " +
+                    "BITFISH_FRAME:RegisterEvent('CHAT_MSG_WHISPER') " +
+                    "BITFISH_FRAME:RegisterEvent('CHAT_MSG_LOOT') " +
+                    "BITFISH_FRAME:SetScript('OnEvent',function(self,event,msg,sender) " +
+                    "if event=='CHAT_MSG_WHISPER' then BITFISH_WHISPER=tostring(sender)..': '..tostring(msg) " +
+                    "elseif event=='CHAT_MSG_LOOT' and msg and (msg:find('cff0070dd') or msg:find('cffa335ee') or msg:find('cffff8000')) then BITFISH_RARE=msg end end) end");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Chat watcher install failed: " + ex.Message);
+            }
+        }
+
+        private void PollChatWatcher()
+        {
+            try
+            {
+                string whisper = mem.LuaGetLocalizedText("BITFISH_WHISPER")?.Trim();
+                if (!string.IsNullOrEmpty(whisper))
+                {
+                    mem.LuaDoString("BITFISH_WHISPER=''");
+                    BitfishForm.instance.Log("Whisper received: " + whisper);
+                    BitfishForm.instance.PlayAlert(true);
+                }
+
+                string rare = mem.LuaGetLocalizedText("BITFISH_RARE")?.Trim();
+                if (!string.IsNullOrEmpty(rare))
+                {
+                    mem.LuaDoString("BITFISH_RARE=''");
+                    BitfishForm.instance.Log("Rare loot: " + rare);
+                    BitfishForm.instance.PlayAlert();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Chat watcher poll failed: " + ex.Message);
+            }
         }
 
         /// <summary>

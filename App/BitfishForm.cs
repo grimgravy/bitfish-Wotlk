@@ -3,6 +3,9 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Diagnostics;
 using System.Collections.Generic;
+using System.IO;
+using System.Media;
+using System.Runtime.InteropServices;
 
 namespace Bitfish
 {
@@ -21,6 +24,22 @@ namespace Bitfish
 
         private bool processFound;
 
+        // --- 1.1.0: log, tray, hotkey, stats ---
+        private readonly NotifyIcon trayIcon;
+        private readonly string logFilePath =
+            AppDomain.CurrentDomain.BaseDirectory + "bitfish.log";
+        private int stopCount;
+        private DateTime lastCatchTime;
+        private bool hasCaught;
+        private bool running;
+
+        [DllImport("user32.dll")]
+        private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+        [DllImport("user32.dll")]
+        private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        private const int HOTKEY_ID = 1;
+        private const int WM_HOTKEY = 0x0312;
+
         public BitfishForm()
         {
             if (instance == null)
@@ -38,7 +57,130 @@ namespace Bitfish
             WowIDList.Visible = false;
             ConfirmProcessButton.Visible = false;
             processFound = false;
+
+            // Tray icon: minimize hides to tray, double-click restores.
+            trayIcon = new NotifyIcon
+            {
+                Icon = Icon,
+                Text = "Bitfish",
+                Visible = true
+            };
+            var trayMenu = new ContextMenuStrip();
+            trayMenu.Items.Add("Show", null, (s, e) => RestoreFromTray());
+            trayMenu.Items.Add("Start fishing", null, (s, e) => { if (!running) StartButton_Click(s, e); });
+            trayMenu.Items.Add("Stop", null, (s, e) => { if (running) StopButton_Click(s, e); });
+            trayMenu.Items.Add("Exit", null, (s, e) => Close());
+            trayIcon.ContextMenuStrip = trayMenu;
+            trayIcon.DoubleClick += (s, e) => RestoreFromTray();
+
+            // Global hotkey Ctrl+F9 toggles fishing.
+            RegisterHotKey(Handle, HOTKEY_ID, 0x0002 /* MOD_CONTROL */, 0x78 /* F9 */);
+
+            Log("Bitfish 1.1.0 started. Ctrl+F9 starts/stops fishing.");
         }
+
+        private void RestoreFromTray()
+        {
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (WindowState == FormWindowState.Minimized)
+            {
+                Hide();
+                trayIcon.ShowBalloonTip(1500, "Bitfish",
+                    "Minimized to tray. Double-click to restore.", ToolTipIcon.Info);
+            }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            UnregisterHotKey(Handle, HOTKEY_ID);
+            trayIcon.Visible = false;
+            trayIcon.Dispose();
+            base.OnFormClosing(e);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == HOTKEY_ID)
+            {
+                if (running)
+                    StopButton_Click(this, EventArgs.Empty);
+                else if (StartButton.Enabled)
+                    StartButton_Click(this, EventArgs.Empty);
+            }
+            base.WndProc(ref m);
+        }
+
+        /// <summary>
+        /// Thread-safe log line: shows in the window log box and appends
+        /// to bitfish.log next to the executable.
+        /// </summary>
+        internal void Log(string message)
+        {
+            string line = $"[{DateTime.Now:HH:mm:ss}] {message}";
+            Console.WriteLine(line);
+            try { File.AppendAllText(logFilePath, line + Environment.NewLine); }
+            catch { /* log file is best effort */ }
+
+            if (LogBox.InvokeRequired)
+            {
+                LogBox.BeginInvoke(new Action(() => AddLogLine(line)));
+                return;
+            }
+            AddLogLine(line);
+        }
+
+        private void AddLogLine(string line)
+        {
+            LogBox.Items.Add(line);
+            while (LogBox.Items.Count > 200)
+                LogBox.Items.RemoveAt(0);
+            LogBox.TopIndex = LogBox.Items.Count - 1;
+        }
+
+        private void OpenLogButton_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!File.Exists(logFilePath))
+                    File.WriteAllText(logFilePath, "");
+                Process.Start("notepad.exe", logFilePath);
+            }
+            catch (Exception ex)
+            {
+                Log("Could not open log file: " + ex.Message);
+            }
+        }
+
+        /// <summary>Sound alert, honoring the Sound alerts option.</summary>
+        internal void PlayAlert(bool urgent = false)
+        {
+            if (!SoundAlertsCheckBox.Checked)
+                return;
+            if (urgent)
+                SystemSounds.Hand.Play();
+            else
+                SystemSounds.Asterisk.Play();
+        }
+
+        internal void RegisterStop(string reason)
+        {
+            stopCount++;
+            if (StopsLabel.InvokeRequired)
+            {
+                StopsLabel.BeginInvoke(new Action(() => RegisterStop(reason)));
+                return;
+            }
+            StopsLabel.Text = $"Stops: {stopCount}";
+            Log("Stopped: " + reason);
+        }
+
 
         private void BitfishOnLoad(object sender, EventArgs e)
         {
@@ -74,12 +216,14 @@ namespace Bitfish
                 WowIDList.Visible = true;
                 ConfirmProcessButton.Visible = true;
                 StatusLabel.Text = "Please choose a specific process >";
+                Log($"Found {wowList.Count} Wow processes, choose one.");
                 StatusLabel.ForeColor = Color.Orange;
             }
             else if (wowList.Count <= 0)
             {
                 Console.WriteLine("No processes was found.");
                 StatusLabel.Text = "No process was found";
+                Log("No Wow process found. Open the game and hit Retry.");
                 StatusLabel.ForeColor = Color.Red;
                 RetryButton.Visible = true;
             }
@@ -105,6 +249,7 @@ namespace Bitfish
             {
                 Console.WriteLine("Initialization failed!");
                 StatusLabel.Text = "Please enter world and hit retry";
+                Log("Wow found but not in world yet. Enter world and hit Retry.");
                 StatusLabel.ForeColor = Color.Red;
                 RetryButton.Visible = true;
                 StartButton.Enabled = false;
@@ -147,18 +292,23 @@ namespace Bitfish
             ConfirmProcessButton.Visible = false;
             ProcIdLabel.Text = $"Process ID: {memoryReader.GetProcessId()}";
             ProcIdLabel.Visible = true;
+            Log($"Connected to Wow (PID {memoryReader.GetProcessId()}). Ready.");
             RetryButton.Visible = false;
             StartButton.Enabled = true;
         }
 
         private void StartButton_Click(object sender, EventArgs e)
         {
+            Log("Starting fishing...");
             bot.Start(out bool started);
             if(started)
             {
                 UpdateStatus(true);
                 CurrentSessionBox.Visible = true;
+                Log("Fishing started.");
             }
+            else
+                Log("Could not start: enter the world first.");
         }
 
         private void StopButton_Click(object sender, EventArgs e)
@@ -181,6 +331,7 @@ namespace Bitfish
                 return;
             }
 
+            this.running = running;
             if (running)
             {
                 StatusLabel.Text = "Fishing ...";
@@ -204,6 +355,10 @@ namespace Bitfish
         internal void UpdateFishCaught(int fishCaught)
         {
             FishCaughtLabel.Text = $"Fish Caught: {fishCaught}";
+            lastCatchTime = DateTime.Now;
+            hasCaught = true;
+            LastCatchLabel.Text = "Last catch: just now";
+            Log($"Fish caught! Total: {fishCaught}");
         }
 
         /// <summary>
@@ -215,6 +370,20 @@ namespace Bitfish
             int sec = seconds % 60;
             int min = seconds / 60;
             TimerLabel.Text = $"Time: {min}m {sec}s";
+
+            // Fish per hour, from the session clock.
+            int caught = 0;
+            int.TryParse(FishCaughtLabel.Text.Replace("Fish Caught:", "").Trim(), out caught);
+            double perHour = seconds > 0 ? caught * 3600.0 / seconds : 0;
+            FishPerHourLabel.Text = $"Fish/hour: {perHour:0}";
+
+            if (hasCaught)
+            {
+                int ago = (int)(DateTime.Now - lastCatchTime).TotalSeconds;
+                LastCatchLabel.Text = ago < 5
+                    ? "Last catch: just now"
+                    : $"Last catch: {ago}s ago";
+            }
         }
 
         internal string GetFishingPole()
@@ -241,6 +410,7 @@ namespace Bitfish
             FishingPoleSelector.SelectedIndex = cfg.FishingPole;
             WintergraspCheckbox.Checked = cfg.Wintergrasp;
             PreventAfkCheckBox.Checked = cfg.PreventAfk;
+            SoundAlertsCheckBox.Checked = cfg.SoundAlerts;
         }
 
         private int GetCurrentOptionChecksum()
@@ -255,7 +425,8 @@ namespace Bitfish
                 (NearybyPlayerCheckbox.Checked ? 1 : 0) << 10 |
                 (WintergraspCheckbox.Checked ? 1 : 0) << 11 |
                 (PreventAfkCheckBox.Checked ? 1 : 0) << 12 |
-                (int)TimerDuration.Value << 13;
+                (SoundAlertsCheckBox.Checked ? 1 : 0) << 13 |
+                (int)TimerDuration.Value << 14;
         }
 
         /// <summary>
@@ -306,9 +477,19 @@ namespace Bitfish
             configHandler.SaveConfig(config);
             savedChecksum = configHandler.GetChecksum();
             CompareChecksum();
+            Log("Options saved.");
+            SaveOptions.Text = "Saved \u2713";
+            var revert = new Timer { Interval = 2000 };
+            revert.Tick += (s, ev) => { SaveOptions.Text = "Save"; revert.Stop(); revert.Dispose(); };
+            revert.Start();
         }
 
         private void PreventAfkCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            CompareChecksum();
+        }
+
+        private void SoundAlertsCheckBox_CheckedChanged(object sender, EventArgs e)
         {
             CompareChecksum();
         }
@@ -331,7 +512,8 @@ namespace Bitfish
                 AutoEquip = AutoEquipCheckbox.Checked,
                 FishingPole = FishingPoleSelector.SelectedIndex,
                 Wintergrasp = WintergraspCheckbox.Checked,
-                PreventAfk = PreventAfkCheckBox.Checked
+                PreventAfk = PreventAfkCheckBox.Checked,
+                SoundAlerts = SoundAlertsCheckBox.Checked
             };
         }
 
