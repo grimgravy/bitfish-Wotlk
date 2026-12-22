@@ -87,14 +87,24 @@ namespace Bitfish
 
                 blackMagic.WriteBytes(space, Encoding.UTF8.GetBytes(localVar));
 
+                // Null check INSIDE the injected code: between our
+                // C# check and the next EndScene frame, a logout can
+                // destroy the player object; GetLocalizedText with
+                // ecx=0 is the #132 crash at 007225E7 (null this).
                 var asm = new[]
                 {
                     "call " + Offsets.ACTIVE_PLAYER_OBJ,
+                    "test eax, eax",
+                    "je @empty",
                     "mov ecx, eax",
                     "push -1",
                     "mov edx, " + space + "",
                     "push edx",
                     "call " + ((uint) Offsets.GET_LOC_TEXT) ,
+                    "retn",
+                    "@empty:",
+                    "mov eax, " + space + "",
+                    "mov byte [eax], 0",
                     "retn",
                 };
 
