@@ -257,6 +257,15 @@ namespace Bitfish
             }
             StopsLabel.Text = T($"Stops: {stopCount}", $"Paradas: {stopCount}");
             Log("Stopped: " + reason);
+            if (reason == "lost connection to Wow")
+            {
+                // Offer reconnecting right away instead of leaving
+                // the window looking ready with no game behind it.
+                RetryButton.Text = T("Reconnect", "Reconectar");
+                RetryButton.Visible = true;
+                StatusLabel.Text = T("Wow not found", "Wow não encontrado");
+                StatusLabel.ForeColor = Color.Red;
+            }
         }
 
 
@@ -387,11 +396,17 @@ namespace Bitfish
             {
                 StatusLabel.Text = T("Waiting for Wow...", "Aguardando o Wow...");
                 StatusLabel.ForeColor = Color.DarkOrange;
+                RetryButton.Text = T("Reconnect", "Reconectar");
+                RetryButton.Visible = true;
             }
-            else if (running)
+            else
             {
-                StatusLabel.Text = T("Fishing ...", "Pescando ...");
-                StatusLabel.ForeColor = Color.Green;
+                RetryButton.Visible = false;
+                if (running)
+                {
+                    StatusLabel.Text = T("Fishing ...", "Pescando ...");
+                    StatusLabel.ForeColor = Color.Green;
+                }
             }
         }
 
@@ -699,7 +714,7 @@ namespace Bitfish
             OpenLogButton.Text = T("Open Log", "Abrir log");
             ShowLogCheckBox.Text = T("Show log", "Mostrar log");
             ConfirmProcessButton.Text = T("Confirm", "Confirmar");
-            RetryButton.Text = T("Retry", "Tentar de novo");
+            RetryButton.Text = RetryButton.Visible ? T("Reconnect", "Reconectar") : T("Retry", "Tentar de novo");
             FishCaughtLabel.Text = T($"Fish Caught: {lastFishCaught}", $"Peixes: {lastFishCaught}");
             if (TimerLabel.Text.StartsWith("Time:") || TimerLabel.Text.StartsWith("Tempo:"))
                 TimerLabel.Text = T("Time: 0m 0s", "Tempo: 0m 0s");

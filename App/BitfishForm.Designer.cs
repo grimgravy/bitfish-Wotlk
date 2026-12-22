@@ -430,9 +430,9 @@
             // 
             // RetryButton
             // 
-            this.RetryButton.Location = new System.Drawing.Point(284, 9);
+            this.RetryButton.Location = new System.Drawing.Point(372, 7);
             this.RetryButton.Name = "RetryButton";
-            this.RetryButton.Size = new System.Drawing.Size(75, 23);
+            this.RetryButton.Size = new System.Drawing.Size(85, 23);
             this.RetryButton.TabIndex = 18;
             this.RetryButton.Text = "Retry";
             this.RetryButton.UseVisualStyleBackColor = true;
