@@ -169,8 +169,42 @@ namespace Bitfish
             }
         }
 
+        /// <summary>
+        /// Cheap in-world check (three reads, no object scan). False on
+        /// login/character/loading screens and after logout.
+        /// </summary>
+        internal bool IsInWorld()
+        {
+            try
+            {
+                if (!blackMagic.IsProcessOpen)
+                    return false;
+                uint clientConnection = blackMagic.ReadUInt(Offsets.ObjManager.CLIENT_CONNECTION);
+                if (clientConnection == 0)
+                    return false;
+                uint objectManager = blackMagic.ReadUInt(
+                    clientConnection + Offsets.ObjManager.OBJ_MANAGER);
+                if (objectManager == 0)
+                    return false;
+                return blackMagic.ReadUInt(
+                    objectManager + Offsets.ObjManager.LIST_START) != 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         internal void LuaDoString(string command)
         {
+            // Injecting Lua while logged out / on a loading screen
+            // crashes WoW (#132). Alan hit this logging out while
+            // fishing on 2026-12-22; skip every Lua call out of world.
+            if (!IsInWorld())
+            {
+                Console.WriteLine("LuaDoString skipped (not in world): " + command);
+                return;
+            }
             lua.DoString(command);
         }
 
@@ -209,7 +243,7 @@ namespace Bitfish
                 Console.WriteLine("LuaMouseoverInteract ignorado: bobber inválido.");
                 return;
             }
-            if (!StatusCheckObjectManager())
+            if (!IsInWorld())
             {
                 Console.WriteLine("LuaMouseoverInteract ignorado: fora do mundo.");
                 return;
