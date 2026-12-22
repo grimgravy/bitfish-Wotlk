@@ -416,7 +416,7 @@ namespace Bitfish
             lastCatchTime = DateTime.Now;
             hasCaught = true;
             LastCatchLabel.Text = "Last catch: just now";
-            Log($"Fish caught! Total: {fishCaught}");
+            // The catch line (with loot time) is logged by Bot.cs.
         }
 
         /// <summary>

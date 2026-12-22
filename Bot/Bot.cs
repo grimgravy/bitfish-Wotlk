@@ -164,12 +164,12 @@ namespace Bitfish
                 if (wgWait > 0)
                 {
                     wgStartTime = wgWait + session.startTime;
-                    BitfishForm.instance.Log(
+                    Console.WriteLine(
                         $"Wintergrasp: next battle in {wgWait / 60} min.");
                 }
                 else
                 {
-                    BitfishForm.instance.Log(
+                    Console.WriteLine(
                         "Wintergrasp: battle timer unknown (in progress?), fishing normally.");
                 }
             }
@@ -262,6 +262,7 @@ namespace Bitfish
                 PollChatWatcher();
 
                 // Start cast
+                DateTime castStart = DateTime.Now;
                 BeginFishing();
 
                 // Search for bobber, retrying for a few seconds: the
@@ -347,6 +348,9 @@ namespace Bitfish
                     Thread.Sleep(300);
                     mem.LuaDoString("CloseLoot()");
                     session.fishCaught++;
+                    double lootSeconds = (DateTime.Now - castStart).TotalSeconds;
+                    BitfishForm.instance.Log(
+                        $"Fish caught! Total: {session.fishCaught} (loot collected in {lootSeconds:0.0}s)");
                     worker.ReportProgress(session.fishCaught);
 
                     // add guid to blacklist
