@@ -635,6 +635,8 @@ namespace Bitfish
             StartButton.Text = T("Start fishing", "Começar a pescar");
             StopButton.Text = T("Stop", "Parar");
             label1.Text = T("Status:", "Status:");
+            if (StatusLabel.Text == "Ready" || StatusLabel.Text == "Pronto")
+                StatusLabel.Text = T("Ready", "Pronto");
             groupBox1.Text = T("Options", "Opções");
             WintergraspCheckbox.Text = T("Stop if Wintergrasp", "Parar se Wintergrasp");
             NearybyPlayerCheckbox.Text = T("Stop if player close for too long", "Parar se jogador perto por muito tempo");

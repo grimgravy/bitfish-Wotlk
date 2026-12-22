@@ -133,9 +133,9 @@
             this.groupBox1.Controls.Add(this.EnableTimerCheckBox);
             this.groupBox1.Controls.Add(this.PreventAfkCheckBox);
             this.groupBox1.Controls.Add(this.SoundAlertsCheckBox);
-            this.groupBox1.Location = new System.Drawing.Point(162, 34);
+            this.groupBox1.Location = new System.Drawing.Point(195, 34);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(290, 281);
+            this.groupBox1.Size = new System.Drawing.Size(260, 281);
             this.groupBox1.TabIndex = 5;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Options";
@@ -181,7 +181,7 @@
             "Crafty\'s Pole"});
             this.FishingPoleSelector.Location = new System.Drawing.Point(6, 224);
             this.FishingPoleSelector.Name = "FishingPoleSelector";
-            this.FishingPoleSelector.Size = new System.Drawing.Size(276, 21);
+            this.FishingPoleSelector.Size = new System.Drawing.Size(246, 21);
             this.FishingPoleSelector.TabIndex = 18;
             this.FishingPoleSelector.SelectedIndexChanged += new System.EventHandler(this.FishingPoleSelector_SelectedIndexChanged);
             // 
@@ -212,7 +212,7 @@
             this.SaveOptions.Enabled = false;
             this.SaveOptions.Location = new System.Drawing.Point(6, 251);
             this.SaveOptions.Name = "SaveOptions";
-            this.SaveOptions.Size = new System.Drawing.Size(276, 24);
+            this.SaveOptions.Size = new System.Drawing.Size(246, 24);
             this.SaveOptions.TabIndex = 7;
             this.SaveOptions.Text = "Save";
             this.SaveOptions.UseVisualStyleBackColor = true;
