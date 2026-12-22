@@ -336,7 +336,7 @@ namespace Bitfish
                     bobber = fresh;
 
                     // Clica rápido: só 200-500ms, não 1,5-2,5s.
-                    Thread.Sleep(random.Next(150) + 100);
+                    Thread.Sleep(random.Next(150) + 1100); // +1s before clicking the bobber, at Alan's request
                     mem.LuaMouseoverInteract(bobber);
 
                     // Collect the loot ourselves: OnRightClickObject only
