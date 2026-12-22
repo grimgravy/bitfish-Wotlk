@@ -54,6 +54,24 @@ namespace Bitfish
             Console.WriteLine($"Got checksum: {savedChecksum:X}");
             UpdateOptions(configHandler.GetConfig());
 
+            // Language selector (English / Português), next to Show log.
+            languageSelector = new ComboBox
+            {
+                Location = new System.Drawing.Point(255, 314),
+                Size = new System.Drawing.Size(110, 21),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            languageSelector.Items.AddRange(new object[] { "English", "Português" });
+            languageSelector.SelectedIndex =
+                configHandler.GetConfig().Language == "pt" ? 1 : 0;
+            languageSelector.SelectedIndexChanged += (s, e) =>
+            {
+                ApplyLanguage(languageSelector.SelectedIndex == 1);
+                CompareChecksum();
+            };
+            Controls.Add(languageSelector);
+            ApplyLanguage(languageSelector.SelectedIndex == 1);
+
             WowIDList.Visible = false;
             ConfirmProcessButton.Visible = false;
             processFound = false;
@@ -72,11 +90,12 @@ namespace Bitfish
                 Visible = true
             };
             var trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("Show", null, (s, e) => RestoreFromTray());
-            trayMenu.Items.Add("Start fishing", null, (s, e) => { if (!running) StartButton_Click(s, e); });
-            trayMenu.Items.Add("Stop", null, (s, e) => { if (running) StopButton_Click(s, e); });
-            trayMenu.Items.Add("Check for updates", null, (s, e) => CheckForUpdates(true));
-            trayMenu.Items.Add("Exit", null, (s, e) => Close());
+            trayShowItem = trayMenu.Items.Add("Show", null, (s, e) => RestoreFromTray());
+            trayStartItem = trayMenu.Items.Add("Start fishing", null, (s, e) => { if (!running) StartButton_Click(s, e); });
+            trayStopItem = trayMenu.Items.Add("Stop", null, (s, e) => { if (running) StopButton_Click(s, e); });
+            trayUpdateItem = trayMenu.Items.Add("Check for updates", null, (s, e) => CheckForUpdates(true));
+            trayExitItem = trayMenu.Items.Add("Exit", null, (s, e) => Close());
+            ApplyLanguage(portuguese);
             trayIcon.ContextMenuStrip = trayMenu;
             trayIcon.DoubleClick += (s, e) => RestoreFromTray();
 
@@ -235,7 +254,7 @@ namespace Bitfish
                 StopsLabel.BeginInvoke(new Action(() => RegisterStop(reason)));
                 return;
             }
-            StopsLabel.Text = $"Stops: {stopCount}";
+            StopsLabel.Text = T($"Stops: {stopCount}", $"Paradas: {stopCount}");
             Log("Stopped: " + reason);
         }
 
@@ -273,14 +292,14 @@ namespace Bitfish
                 WowIDList.SelectedIndex = 0;
                 WowIDList.Visible = true;
                 ConfirmProcessButton.Visible = true;
-                StatusLabel.Text = "Please choose a specific process >";
+                StatusLabel.Text = T("Please choose a specific process >", "Escolha um processo >");
                 Log($"Found {wowList.Count} Wow processes, choose one.");
                 StatusLabel.ForeColor = Color.Orange;
             }
             else if (wowList.Count <= 0)
             {
                 Console.WriteLine("No processes was found.");
-                StatusLabel.Text = "No process was found";
+                StatusLabel.Text = T("No process was found", "Nenhum processo encontrado");
                 Log("No Wow process found. Open the game and hit Retry.");
                 StatusLabel.ForeColor = Color.Red;
                 RetryButton.Visible = true;
@@ -306,7 +325,7 @@ namespace Bitfish
             else
             {
                 Console.WriteLine("Initialization failed!");
-                StatusLabel.Text = "Please enter world and hit retry";
+                StatusLabel.Text = T("Please enter world and hit retry", "Entre no mundo e tente de novo");
                 Log("Wow found but not in world yet. Enter world and hit Retry.");
                 StatusLabel.ForeColor = Color.Red;
                 RetryButton.Visible = true;
@@ -343,7 +362,7 @@ namespace Bitfish
 
         private void SetReady()
         {
-            StatusLabel.Text = "Ready";
+            StatusLabel.Text = T("Ready", "Pronto");
             StatusLabel.ForeColor = Color.Green;
             Console.WriteLine("Bot is ready");
             WowIDList.Visible = false;
@@ -383,7 +402,7 @@ namespace Bitfish
         {
             if (memoryError)
             {
-                StatusLabel.Text = "Please enter world before starting";
+                StatusLabel.Text = T("Please enter world before starting", "Entre no mundo antes de começar");
                 StatusLabel.ForeColor = Color.Red;
                 StopButton.Enabled = false;
                 return;
@@ -392,14 +411,14 @@ namespace Bitfish
             this.running = running;
             if (running)
             {
-                StatusLabel.Text = "Fishing ...";
+                StatusLabel.Text = T("Fishing ...", "Pescando ...");
                 StatusLabel.ForeColor = Color.Green;
                 StartButton.Enabled = false;
                 StopButton.Enabled = true;
             }
             else
             {
-                StatusLabel.Text = "Stopped.";
+                StatusLabel.Text = T("Stopped.", "Parado.");
                 StatusLabel.ForeColor = Color.Green;
                 StartButton.Enabled = true;
                 StopButton.Enabled = false;
@@ -412,10 +431,11 @@ namespace Bitfish
         /// <param name="v"></param>
         internal void UpdateFishCaught(int fishCaught)
         {
-            FishCaughtLabel.Text = $"Fish Caught: {fishCaught}";
+            lastFishCaught = fishCaught;
+            FishCaughtLabel.Text = T($"Fish Caught: {fishCaught}", $"Peixes: {fishCaught}");
             lastCatchTime = DateTime.Now;
             hasCaught = true;
-            LastCatchLabel.Text = "Last catch: just now";
+            LastCatchLabel.Text = T("Last catch: just now", "Último peixe: agora");
             // The catch line (with loot time) is logged by Bot.cs.
         }
 
@@ -427,20 +447,20 @@ namespace Bitfish
             // transform seconds to MM:SS
             int sec = seconds % 60;
             int min = seconds / 60;
-            TimerLabel.Text = $"Time: {min}m {sec}s";
+            TimerLabel.Text = T($"Time: {min}m {sec}s", $"Tempo: {min}m {sec}s");
 
             // Fish per hour, from the session clock.
             int caught = 0;
-            int.TryParse(FishCaughtLabel.Text.Replace("Fish Caught:", "").Trim(), out caught);
+            caught = lastFishCaught;
             double perHour = seconds > 0 ? caught * 3600.0 / seconds : 0;
-            FishPerHourLabel.Text = $"Fish/hour: {perHour:0}";
+            FishPerHourLabel.Text = T($"Fish/hour: {perHour:0}", $"Peixes/hora: {perHour:0}");
 
             if (hasCaught)
             {
                 int ago = (int)(DateTime.Now - lastCatchTime).TotalSeconds;
                 LastCatchLabel.Text = ago < 5
-                    ? "Last catch: just now"
-                    : $"Last catch: {ago}s ago";
+                    ? T("Last catch: just now", "Último peixe: agora")
+                    : T($"Last catch: {ago}s ago", $"Último peixe: há {ago}s");
             }
         }
 
@@ -487,7 +507,8 @@ namespace Bitfish
                 (PreventAfkCheckBox.Checked ? 1 : 0) << 12 |
                 (SoundAlertsCheckBox.Checked ? 1 : 0) << 13 |
                 (ShowLogCheckBox.Checked ? 1 : 0) << 14 |
-                (int)TimerDuration.Value << 15;
+                (int)TimerDuration.Value << 15 |
+                (languageSelector != null && languageSelector.SelectedIndex == 1 ? 1 : 0) << 30;
         }
 
         /// <summary>
@@ -589,11 +610,59 @@ namespace Bitfish
                 Wintergrasp = WintergraspCheckbox.Checked,
                 PreventAfk = PreventAfkCheckBox.Checked,
                 SoundAlerts = SoundAlertsCheckBox.Checked,
-                ShowLog = ShowLogCheckBox.Checked
+                ShowLog = ShowLogCheckBox.Checked,
+                Language = languageSelector != null && languageSelector.SelectedIndex == 1 ? "pt" : "en"
             };
         }
 
         #endregion
+
+        private ComboBox languageSelector;
+        private bool portuguese;
+        private int lastFishCaught;
+        private ToolStripItem trayShowItem, trayStartItem, trayStopItem,
+            trayUpdateItem, trayExitItem;
+
+        private string T(string english, string portugues)
+        {
+            return portuguese ? portugues : english;
+        }
+
+        /// <summary>Switches the whole interface between English and Português.</summary>
+        private void ApplyLanguage(bool pt)
+        {
+            portuguese = pt;
+            StartButton.Text = T("Start fishing", "Começar a pescar");
+            StopButton.Text = T("Stop", "Parar");
+            label1.Text = T("Status:", "Status:");
+            groupBox1.Text = T("Options", "Opções");
+            WintergraspCheckbox.Text = T("Stop if Wintergrasp", "Parar se Wintergrasp");
+            NearybyPlayerCheckbox.Text = T("Stop if player close for too long", "Parar se jogador perto por muito tempo");
+            AutoEquipCheckbox.Text = T("Auto equip fishing pole:", "Equipar vara automaticamente:");
+            InventoryFullCheckbox.Text = T("Stop when inventory full", "Parar com inventário cheio");
+            SaveOptions.Text = T("Save", "Salvar");
+            LogoutWhenDeadCheckBox.Text = T("Logout if dead", "Deslogar se morrer");
+            HearthstoneCheckBox.Text = T("Hearthstone when done", "Pedra de regresso ao terminar");
+            LogoutWhenDoneCheckBox.Text = T("Logout when done", "Deslogar ao terminar");
+            label3.Text = T("Minutes", "Minutos");
+            EnableTimerCheckBox.Text = T("Enable Timer", "Ativar temporizador");
+            PreventAfkCheckBox.Text = T("Stop AFK", "Evitar AFK");
+            SoundAlertsCheckBox.Text = T("Sound alerts", "Alertas sonoros");
+            CurrentSessionBox.Text = T("Current Session", "Sessão atual");
+            OpenLogButton.Text = T("Open Log", "Abrir log");
+            ShowLogCheckBox.Text = T("Show log", "Mostrar log");
+            ConfirmProcessButton.Text = T("Confirm", "Confirmar");
+            RetryButton.Text = T("Retry", "Tentar de novo");
+            FishCaughtLabel.Text = T($"Fish Caught: {lastFishCaught}", $"Peixes: {lastFishCaught}");
+            if (trayShowItem != null)
+            {
+                trayShowItem.Text = T("Show", "Mostrar");
+                trayStartItem.Text = T("Start fishing", "Começar a pescar");
+                trayStopItem.Text = T("Stop", "Parar");
+                trayUpdateItem.Text = T("Check for updates", "Verificar atualizações");
+                trayExitItem.Text = T("Exit", "Sair");
+            }
+        }
 
         private void label4_Click(object sender, EventArgs e)
         {

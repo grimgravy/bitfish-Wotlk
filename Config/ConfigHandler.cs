@@ -19,6 +19,7 @@ namespace Bitfish
         public bool PreventAfk { get; set; } = true;
         public bool SoundAlerts { get; set; } = true;
         public bool ShowLog { get; set; } = true;
+        public string Language { get; set; } = "en";
     }
 
     public class ConfigHandler
@@ -93,7 +94,8 @@ namespace Bitfish
                 (config.PreventAfk ? 1 : 0) << 12 |
                 (config.SoundAlerts ? 1 : 0) << 13 |
                 (config.ShowLog ? 1 : 0) << 14 |
-                config.TimerDuration << 15;
+                config.TimerDuration << 15 |
+                (config.Language == "pt" ? 1 : 0) << 30;
         }
 
         internal int GetChecksum()
