@@ -57,7 +57,7 @@ namespace Bitfish
             // Language selector (English / Português), next to Show log.
             languageSelector = new ComboBox
             {
-                Location = new System.Drawing.Point(255, 314),
+                Location = new System.Drawing.Point(340, 314),
                 Size = new System.Drawing.Size(110, 21),
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
@@ -654,6 +654,14 @@ namespace Bitfish
             ConfirmProcessButton.Text = T("Confirm", "Confirmar");
             RetryButton.Text = T("Retry", "Tentar de novo");
             FishCaughtLabel.Text = T($"Fish Caught: {lastFishCaught}", $"Peixes: {lastFishCaught}");
+            if (TimerLabel.Text.StartsWith("Time:") || TimerLabel.Text.StartsWith("Tempo:"))
+                TimerLabel.Text = T("Time: 0m 0s", "Tempo: 0m 0s");
+            if (FishPerHourLabel.Text.Contains(": 0"))
+                FishPerHourLabel.Text = T("Fish/hour: 0", "Peixes/hora: 0");
+            if (LastCatchLabel.Text.EndsWith("-"))
+                LastCatchLabel.Text = T("Last catch: -", "Último peixe: -");
+            if (StopsLabel.Text.EndsWith(": 0"))
+                StopsLabel.Text = T("Stops: 0", "Paradas: 0");
             if (trayShowItem != null)
             {
                 trayShowItem.Text = T("Show", "Mostrar");

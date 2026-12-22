@@ -82,7 +82,7 @@
             this.StartButton.Enabled = false;
             this.StartButton.Location = new System.Drawing.Point(7, 39);
             this.StartButton.Name = "StartButton";
-            this.StartButton.Size = new System.Drawing.Size(81, 30);
+            this.StartButton.Size = new System.Drawing.Size(105, 30);
             this.StartButton.TabIndex = 1;
             this.StartButton.Text = "Start fishing";
             this.StartButton.UseVisualStyleBackColor = true;
@@ -91,9 +91,9 @@
             // StopButton
             // 
             this.StopButton.Enabled = false;
-            this.StopButton.Location = new System.Drawing.Point(94, 39);
+            this.StopButton.Location = new System.Drawing.Point(118, 39);
             this.StopButton.Name = "StopButton";
-            this.StopButton.Size = new System.Drawing.Size(60, 30);
+            this.StopButton.Size = new System.Drawing.Size(70, 30);
             this.StopButton.TabIndex = 2;
             this.StopButton.Text = "Stop";
             this.StopButton.UseVisualStyleBackColor = true;
@@ -135,7 +135,7 @@
             this.groupBox1.Controls.Add(this.SoundAlertsCheckBox);
             this.groupBox1.Location = new System.Drawing.Point(162, 34);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(197, 281);
+            this.groupBox1.Size = new System.Drawing.Size(290, 281);
             this.groupBox1.TabIndex = 5;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Options";
@@ -145,7 +145,7 @@
             this.WintergraspCheckbox.AutoSize = true;
             this.WintergraspCheckbox.Location = new System.Drawing.Point(9, 158);
             this.WintergraspCheckbox.Name = "WintergraspCheckbox";
-            this.WintergraspCheckbox.Size = new System.Drawing.Size(116, 17);
+            this.WintergraspCheckbox.Size = new System.Drawing.Size(270, 17);
             this.WintergraspCheckbox.TabIndex = 20;
             this.WintergraspCheckbox.Text = "Stop if Wintergrasp";
             this.WintergraspCheckbox.UseVisualStyleBackColor = true;
@@ -156,7 +156,7 @@
             this.NearybyPlayerCheckbox.AutoSize = true;
             this.NearybyPlayerCheckbox.Location = new System.Drawing.Point(9, 135);
             this.NearybyPlayerCheckbox.Name = "NearybyPlayerCheckbox";
-            this.NearybyPlayerCheckbox.Size = new System.Drawing.Size(171, 17);
+            this.NearybyPlayerCheckbox.Size = new System.Drawing.Size(270, 17);
             this.NearybyPlayerCheckbox.TabIndex = 19;
             this.NearybyPlayerCheckbox.Text = "Stop if player close for too long";
             this.NearybyPlayerCheckbox.UseVisualStyleBackColor = true;
@@ -181,7 +181,7 @@
             "Crafty\'s Pole"});
             this.FishingPoleSelector.Location = new System.Drawing.Point(6, 224);
             this.FishingPoleSelector.Name = "FishingPoleSelector";
-            this.FishingPoleSelector.Size = new System.Drawing.Size(180, 21);
+            this.FishingPoleSelector.Size = new System.Drawing.Size(276, 21);
             this.FishingPoleSelector.TabIndex = 18;
             this.FishingPoleSelector.SelectedIndexChanged += new System.EventHandler(this.FishingPoleSelector_SelectedIndexChanged);
             // 
@@ -190,7 +190,7 @@
             this.AutoEquipCheckbox.AutoSize = true;
             this.AutoEquipCheckbox.Location = new System.Drawing.Point(9, 200);
             this.AutoEquipCheckbox.Name = "AutoEquipCheckbox";
-            this.AutoEquipCheckbox.Size = new System.Drawing.Size(136, 17);
+            this.AutoEquipCheckbox.Size = new System.Drawing.Size(270, 17);
             this.AutoEquipCheckbox.TabIndex = 14;
             this.AutoEquipCheckbox.Text = "Auto equip fishing pole:";
             this.AutoEquipCheckbox.UseVisualStyleBackColor = true;
@@ -201,7 +201,7 @@
             this.InventoryFullCheckbox.AutoSize = true;
             this.InventoryFullCheckbox.Location = new System.Drawing.Point(9, 112);
             this.InventoryFullCheckbox.Name = "InventoryFullCheckbox";
-            this.InventoryFullCheckbox.Size = new System.Drawing.Size(139, 17);
+            this.InventoryFullCheckbox.Size = new System.Drawing.Size(270, 17);
             this.InventoryFullCheckbox.TabIndex = 13;
             this.InventoryFullCheckbox.Text = "Stop when inventory full";
             this.InventoryFullCheckbox.UseVisualStyleBackColor = true;
@@ -212,7 +212,7 @@
             this.SaveOptions.Enabled = false;
             this.SaveOptions.Location = new System.Drawing.Point(6, 251);
             this.SaveOptions.Name = "SaveOptions";
-            this.SaveOptions.Size = new System.Drawing.Size(182, 24);
+            this.SaveOptions.Size = new System.Drawing.Size(276, 24);
             this.SaveOptions.TabIndex = 7;
             this.SaveOptions.Text = "Save";
             this.SaveOptions.UseVisualStyleBackColor = true;
@@ -220,7 +220,7 @@
             // 
             // TimerDuration
             // 
-            this.TimerDuration.Location = new System.Drawing.Point(97, 18);
+            this.TimerDuration.Location = new System.Drawing.Point(170, 18);
             this.TimerDuration.Maximum = new decimal(new int[] {
             1000,
             0,
@@ -242,7 +242,7 @@
             this.LogoutWhenDeadCheckBox.AutoSize = true;
             this.LogoutWhenDeadCheckBox.Location = new System.Drawing.Point(9, 66);
             this.LogoutWhenDeadCheckBox.Name = "LogoutWhenDeadCheckBox";
-            this.LogoutWhenDeadCheckBox.Size = new System.Drawing.Size(94, 17);
+            this.LogoutWhenDeadCheckBox.Size = new System.Drawing.Size(270, 17);
             this.LogoutWhenDeadCheckBox.TabIndex = 11;
             this.LogoutWhenDeadCheckBox.Text = "Logout if dead";
             this.LogoutWhenDeadCheckBox.UseVisualStyleBackColor = true;
@@ -253,7 +253,7 @@
             this.HearthstoneCheckBox.AutoSize = true;
             this.HearthstoneCheckBox.Location = new System.Drawing.Point(9, 89);
             this.HearthstoneCheckBox.Name = "HearthstoneCheckBox";
-            this.HearthstoneCheckBox.Size = new System.Drawing.Size(140, 17);
+            this.HearthstoneCheckBox.Size = new System.Drawing.Size(270, 17);
             this.HearthstoneCheckBox.TabIndex = 12;
             this.HearthstoneCheckBox.Text = "Hearthstone when done";
             this.HearthstoneCheckBox.UseVisualStyleBackColor = true;
@@ -264,7 +264,7 @@
             this.LogoutWhenDoneCheckBox.AutoSize = true;
             this.LogoutWhenDoneCheckBox.Location = new System.Drawing.Point(9, 43);
             this.LogoutWhenDoneCheckBox.Name = "LogoutWhenDoneCheckBox";
-            this.LogoutWhenDoneCheckBox.Size = new System.Drawing.Size(115, 17);
+            this.LogoutWhenDoneCheckBox.Size = new System.Drawing.Size(270, 17);
             this.LogoutWhenDoneCheckBox.TabIndex = 10;
             this.LogoutWhenDoneCheckBox.Text = "Logout when done";
             this.LogoutWhenDoneCheckBox.UseVisualStyleBackColor = true;
@@ -273,7 +273,7 @@
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(145, 21);
+            this.label3.Location = new System.Drawing.Point(218, 21);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(44, 13);
             this.label3.TabIndex = 9;
@@ -284,7 +284,7 @@
             this.EnableTimerCheckBox.AutoSize = true;
             this.EnableTimerCheckBox.Location = new System.Drawing.Point(9, 20);
             this.EnableTimerCheckBox.Name = "EnableTimerCheckBox";
-            this.EnableTimerCheckBox.Size = new System.Drawing.Size(88, 17);
+            this.EnableTimerCheckBox.Size = new System.Drawing.Size(155, 17);
             this.EnableTimerCheckBox.TabIndex = 0;
             this.EnableTimerCheckBox.Text = "Enable Timer";
             this.EnableTimerCheckBox.UseVisualStyleBackColor = true;
@@ -297,7 +297,7 @@
             this.PreventAfkCheckBox.CheckState = System.Windows.Forms.CheckState.Checked;
             this.PreventAfkCheckBox.Location = new System.Drawing.Point(9, 178);
             this.PreventAfkCheckBox.Name = "PreventAfkCheckBox";
-            this.PreventAfkCheckBox.Size = new System.Drawing.Size(71, 17);
+            this.PreventAfkCheckBox.Size = new System.Drawing.Size(270, 17);
             this.PreventAfkCheckBox.TabIndex = 21;
             this.PreventAfkCheckBox.Text = "Stop AFK";
             this.PreventAfkCheckBox.UseVisualStyleBackColor = true;
@@ -310,7 +310,7 @@
             this.SoundAlertsCheckBox.CheckState = System.Windows.Forms.CheckState.Checked;
             this.SoundAlertsCheckBox.Location = new System.Drawing.Point(92, 178);
             this.SoundAlertsCheckBox.Name = "SoundAlertsCheckBox";
-            this.SoundAlertsCheckBox.Size = new System.Drawing.Size(91, 17);
+            this.SoundAlertsCheckBox.Size = new System.Drawing.Size(270, 17);
             this.SoundAlertsCheckBox.TabIndex = 22;
             this.SoundAlertsCheckBox.Text = "Sound alerts";
             this.SoundAlertsCheckBox.UseVisualStyleBackColor = true;
@@ -384,7 +384,7 @@
             this.LogBox.FormattingEnabled = true;
             this.LogBox.Location = new System.Drawing.Point(7, 335);
             this.LogBox.Name = "LogBox";
-            this.LogBox.Size = new System.Drawing.Size(352, 95);
+            this.LogBox.Size = new System.Drawing.Size(448, 95);
             this.LogBox.TabIndex = 21;
             // 
             // ShowLogCheckBox
@@ -465,7 +465,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.Control;
-            this.ClientSize = new System.Drawing.Size(377, 440);
+            this.ClientSize = new System.Drawing.Size(462, 440);
             this.Controls.Add(this.ShowLogCheckBox);
             this.Controls.Add(this.LogBox);
             this.Controls.Add(this.label4);
