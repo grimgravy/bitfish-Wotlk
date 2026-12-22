@@ -124,7 +124,13 @@ namespace Bitfish
         {
             try
             {
-                mem.LuaDoString("BITFISH_LFG = select(1, GetLFGProposal()) and 1 or 0");
+                // Dungeon Finder proposal OR battleground invite
+                // (GetBattlefieldStatus returns "confirm" on invite).
+                mem.LuaDoString(
+                    "BITFISH_LFG = 0 " +
+                    "if select(1, GetLFGProposal()) then BITFISH_LFG = 1 end " +
+                    "for i=1,MAX_BATTLEFIELD_QUEUES do " +
+                    "if GetBattlefieldStatus(i) == 'confirm' then BITFISH_LFG = 1 end end");
                 string res = mem.LuaGetLocalizedText("BITFISH_LFG");
                 return !string.IsNullOrWhiteSpace(res) && res.Trim() == "1";
             }

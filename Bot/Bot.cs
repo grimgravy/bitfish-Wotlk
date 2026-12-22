@@ -227,8 +227,8 @@ namespace Bitfish
 
                 if (func.IsDungeonFinderCalling())
                 {
-                    BitfishForm.instance.Log("Dungeon Finder called, stopping fishing.");
-                    stopReason = "dungeon finder called";
+                    BitfishForm.instance.Log("Dungeon Finder / Battleground / Arena called, stopping fishing.");
+                    stopReason = "dungeon finder / battleground / arena called";
                     break;
                 }
 
