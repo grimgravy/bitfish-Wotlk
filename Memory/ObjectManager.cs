@@ -51,6 +51,18 @@ namespace Bitfish
             }
         }
 
+        // The bobber name is localized in non-English clients
+        // (ptBR: "Boia de Pesca"), so match more than the English name.
+        private static bool IsBobberName(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return false;
+            string n = name.Trim();
+            return n == "Fishing Bobber"
+                || n.IndexOf("Bobber", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("Boia", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         internal GameObject Dump(Queue<ulong> blacklist, Point player)
         {
             uint curr = blackMagic.ReadUInt(listStart);
@@ -69,18 +81,17 @@ namespace Bitfish
                         blackMagic.ReadFloat(curr + Offsets.ObjManager.POS_Y),
                         blackMagic.ReadFloat(curr + Offsets.ObjManager.POS_Z));
 
-                    // only search object close to player
+                    // Bobber can land up to ~30 yards away on a long cast;
+                    // 22 was too tight and missed it entirely.
                     double d = Point.Distance(player, pos);
-                    if (d < 22)
+                    if (d < 40)
                     {
                         // Read the object name
                         uint pName = blackMagic.ReadUInt(curr + 0x1A4);
                         uint pStr = blackMagic.ReadUInt(pName + 0x90);
-                        string objectName = blackMagic.ReadASCIIString(pStr, 14);
+                        string objectName = blackMagic.ReadASCIIString(pStr, 32);
 
-                        // Console.WriteLine($"i={i} [{curr.ToString("X")}] name={objectName}");
-
-                        if (objectName == "Fishing Bobber")
+                        if (IsBobberName(objectName))
                         {
                             ulong guid = blackMagic.ReadUInt64(curr + Offsets.ObjManager.GUID);
                             if (!blacklist.Contains(guid))

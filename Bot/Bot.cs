@@ -254,8 +254,16 @@ namespace Bitfish
                 // Start cast
                 BeginFishing();
 
-                // Search for bobber
-                GameObject bobber = mem.FindBobber(prevBobbers);
+                // Search for bobber, retrying for a few seconds: the
+                // bobber object can take a moment to appear in the
+                // object list after the cast lands.
+                GameObject bobber = null;
+                for (int attempt = 0; attempt < 8 && bobber == null; attempt++)
+                {
+                    bobber = mem.FindBobber(prevBobbers);
+                    if (bobber == null)
+                        Thread.Sleep(500);
+                }
                 if (bobber == null)
                 {
                     fails++;
@@ -265,7 +273,7 @@ namespace Bitfish
                 }
 
                 bool fish = false;  // fish hooked?
-                int timeout = 24;   // 24 x 500ms = 12 segundos até desistir
+                int timeout = 44;   // 44 x 500ms = 22s (full fishing channel)
                 int ticks = 0;
 
                 // wait for fish to hook.
