@@ -312,6 +312,11 @@ namespace Bitfish
                     if (ticks % 5 == 0 && func.IsDungeonFinderCalling())
                         break;
 
+                    // Logout/teleport mid-cast: abandon immediately,
+                    // never click or inject out of world.
+                    if (!mem.IsInWorld())
+                        break;
+
                     Thread.Sleep(200);
                     fish = mem.ReadBobberStatus(bobber);
                     ticks++;
@@ -332,7 +337,7 @@ namespace Bitfish
                     // crowded Dalaran and let fish get away. Clicking
                     // a despawned bobber crashes WoW (#132), so never
                     // click without this check.
-                    if (!mem.IsBobberAlive(bobber))
+                    if (!mem.IsInWorld() || !mem.IsBobberAlive(bobber))
                     {
                         BitfishForm.instance.Log("Bobber gone before loot, skipping this fish.");
                         prevBobbers.Enqueue(bobber.guid);

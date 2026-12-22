@@ -210,6 +210,10 @@ namespace Bitfish
 
         internal string LuaGetLocalizedText(string localVar)
         {
+            // Same out-of-world injection guard as LuaDoString:
+            // GetLocalizedText also injects code into WoW.
+            if (!IsInWorld())
+                return "";
             return lua.GetLocalizedText(localVar);
         }
 
