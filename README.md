@@ -22,6 +22,19 @@ Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. T
 * Global hotkey Ctrl+F9 to start/stop fishing
 * Seasonal icon by calendar event (Santa hat at Christmas, witch hat at Hallow's End, bunny ears at Noblegarden, hearts on Valentine's, party hat on New Year, flames at Midsummer)
 
+### Seasonal icon events
+
+The window and tray icon changes automatically by calendar event and goes back to normal when the event ends:
+
+| Event | Dates | Icon |
+|---|---|---|
+| Feast of Winter Veil (Christmas) | Dec 1-25 | Santa hat |
+| New Year | Dec 31 - Jan 1 | Party hat with confetti |
+| Love is in the Air (Valentine's) | Feb 7-14 | Hearts |
+| Noblegarden (Easter) | Easter week | Bunny ears |
+| Midsummer Fire Festival | Jun 21 - Jul 5 | Flames |
+| Hallow's End (Halloween) | Oct 18-31 | Witch hat |
+
 ## Download
 
 Download the ready-to-use build from the [latest release](https://github.com/grimgravy/bitfish-Wotlk/releases/latest) — no Visual Studio needed. Unzip, start WoW, then run `Bitfish.exe`.
