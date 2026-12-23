@@ -73,6 +73,11 @@ namespace Bitfish
             var seen = new HashSet<uint>();
             GameObject nearest = null;
             double nearestDistance = double.MaxValue;
+            GameObject nearestOwn = null;
+            double nearestOwnDistance = double.MaxValue;
+            ulong playerGuid = playerPtr != 0
+                ? blackMagic.ReadUInt64(playerPtr + Offsets.ObjManager.GUID)
+                : 0;
 
             for(int i = 0; i < SIZE; i++)
             {
@@ -118,6 +123,23 @@ namespace Bitfish
                                     nearestDistance = d;
                                     nearest = new GameObject(curr, guid, pos);
                                 }
+
+                                // The bobber's descriptor records who
+                                // created it (GAMEOBJECT_FIELD_CREATED_BY
+                                // at descriptor + 0x18). Only our own
+                                // bobber counts when we can read it:
+                                // in crowded spots the nearest bobber
+                                // can still be someone else's.
+                                uint descriptor = blackMagic.ReadUInt(curr + Offsets.ObjManager.DESC);
+                                ulong creator = descriptor != 0
+                                    ? blackMagic.ReadUInt64(descriptor + 0x18)
+                                    : 0;
+                                if (playerGuid != 0 && creator == playerGuid &&
+                                    d < nearestOwnDistance)
+                                {
+                                    nearestOwnDistance = d;
+                                    nearestOwn = new GameObject(curr, guid, pos);
+                                }
                             }
                         }
                     }
@@ -126,7 +148,7 @@ namespace Bitfish
                 curr += Offsets.ObjManager.NEXT;
                 curr = blackMagic.ReadUInt(curr);
             }
-            return nearest;
+            return nearestOwn ?? nearest;
         }
 
         /// <summary>
