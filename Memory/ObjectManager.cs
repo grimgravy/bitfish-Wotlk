@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Magic;
 
@@ -71,6 +71,8 @@ namespace Bitfish
         {
             uint curr = blackMagic.ReadUInt(listStart);
             var seen = new HashSet<uint>();
+            GameObject nearest = null;
+            double nearestDistance = double.MaxValue;
 
             for(int i = 0; i < SIZE; i++)
             {
@@ -103,9 +105,19 @@ namespace Bitfish
                             ulong guid = blackMagic.ReadUInt64(curr + Offsets.ObjManager.GUID);
                             if (!blacklist.Contains(guid))
                             {
-                                GameObject bobber = new GameObject(curr, guid, pos);
-                                // Console.WriteLine("Found bobber: [{0}] ({1}) {2}", curr.ToString("X"), pos, guid.ToString("X"));
-                                return bobber;
+                                // Crowded spots (Dalaran sewers / Circle
+                                // of Wills) can have other players'
+                                // bobbers in range. The first one in the
+                                // object list is not always ours, and
+                                // watching someone else's bobber means
+                                // the bite never registers. Keep the
+                                // nearest bobber instead of returning
+                                // the first match.
+                                if (d < nearestDistance)
+                                {
+                                    nearestDistance = d;
+                                    nearest = new GameObject(curr, guid, pos);
+                                }
                             }
                         }
                     }
@@ -114,7 +126,7 @@ namespace Bitfish
                 curr += Offsets.ObjManager.NEXT;
                 curr = blackMagic.ReadUInt(curr);
             }
-            return null;
+            return nearest;
         }
 
         /// <summary>
