@@ -1,5 +1,7 @@
 # Bitfish 🎣
 
+[![Build Bitfish](https://github.com/grimgravy/bitfish-Wotlk/actions/workflows/build-bitfish.yml/badge.svg)](https://github.com/grimgravy/bitfish-Wotlk/actions/workflows/build-bitfish.yml)
+
 Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. The bot is reading/writing process memory which means it can run in the background. It does not require any specific key bindings and has several config features such as:
 
 * Timer
@@ -54,6 +56,8 @@ When clicking the *Start fishing* button, the program will read current option s
 ## Building
 
 Clone the repository and open it with Visual Studio. Make sure to manually add references to `BlackMagic.dll` and `fasmdll_managed.dll`, both located in the `BlackMagic/` folder. Other needed DLL files can be found via NuGet packages.
+
+Or let GitHub compile it for you: open the **Actions** tab > **Build Bitfish** > **Run workflow**, then download the **Bitfish-package** artifact when the run finishes. Running it with a tag (for example `v1.2.0`), or pushing a `v*` tag, also publishes a GitHub Release with the zip attached. See [ACTIONS-BUILD.md](ACTIONS-BUILD.md).
 
 ## Demo
 
