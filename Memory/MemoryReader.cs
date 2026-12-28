@@ -86,7 +86,10 @@ namespace Bitfish
                 {
                     Process old = Process.GetProcessById(processId);
                     if (!old.HasExited)
-                        return StatusCheckObjectManager();
+                        // Init() (not just the object-manager check) so
+                        // the Hook/Lua also get installed when the first
+                        // connection happened on the login screen.
+                        return Init();
                 }
                 catch
                 {
@@ -122,8 +125,43 @@ namespace Bitfish
         /// <returns>GameObject with guid and pos if found, otherwise null</returns>
         internal GameObject FindBobber(Queue<ulong> blacklist)
         {
-            Point player = ReadPlayerPosition();
-            return objManager.Dump(blacklist, player);
+            // Wow closed/logged out mid-search: report "no bobber"
+            // instead of throwing out of the fishing loop. The loop
+            // top then runs the reconnect/stop handling.
+            if (!IsInWorld())
+                return null;
+            try
+            {
+                Point player = ReadPlayerPosition();
+                return objManager.Dump(blacklist, player);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("FindBobber failed: " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// True while the Wow process we attached to still exists.
+        /// blackMagic.IsProcessOpen stays true on the stale handle
+        /// after Wow is closed, so ask the OS about the PID itself.
+        /// This is how "Wow was closed" is told apart from a plain
+        /// logout (process alive, just out of world).
+        /// </summary>
+        internal bool IsWowProcessAlive()
+        {
+            if (processId == 0)
+                return false;
+            try
+            {
+                using (Process wow = Process.GetProcessById(processId))
+                    return !wow.HasExited;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -276,6 +314,9 @@ namespace Bitfish
             // ainda não está no mundo, tenta de novo depois.
             try
             {
+                // Closed Wow: do not read through the stale handle.
+                if (!IsWowProcessAlive())
+                    return false;
                 if (blackMagic.IsProcessOpen)
                     return objManager.Init();
                 else
@@ -344,8 +385,20 @@ namespace Bitfish
         /// <returns>An array of GameObjects which are nearby players</returns>
         internal GameObject[] GetNearbyPlayers(double radius)
         {
-            Point p = ReadPlayerPosition();
-            return objManager.NearbyPlayers(p, radius);
+            // Same guard as FindBobber: closing Wow during this
+            // check must not throw out of the fishing loop.
+            if (!IsInWorld())
+                return new GameObject[0];
+            try
+            {
+                Point p = ReadPlayerPosition();
+                return objManager.NearbyPlayers(p, radius);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("GetNearbyPlayers failed: " + ex.Message);
+                return new GameObject[0];
+            }
         }
 
         internal int GetProcessId()

@@ -355,9 +355,15 @@ namespace Bitfish
                 FindWowProcess();
             else
             {
-                bool status = memoryReader.Init();
+                // Reconnect(), not Init(): after Wow was closed the
+                // old PID/handle are dead, so a fresh Wow process
+                // has to be found and opened. Init() alone kept
+                // failing on the closed process.
+                bool status = memoryReader.Reconnect();
                 if (status)
                     SetReady();
+                else
+                    Log("Wow not found yet. Open the game, enter the world and hit Reconnect again.");
             }
         }
 

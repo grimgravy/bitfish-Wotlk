@@ -191,7 +191,13 @@ namespace Bitfish
                     if (outOfWorldSince == null)
                     {
                         outOfWorldSince = DateTime.Now;
-                        BitfishForm.instance.Log("Lost connection to Wow, waiting to reconnect...");
+                        // Closed process vs logout: say which one it
+                        // was. Either way fishing is paused now and
+                        // the bot stops for good after the 60s below
+                        // if Wow does not come back.
+                        BitfishForm.instance.Log(mem.IsWowProcessAlive()
+                            ? "Lost connection to Wow, waiting to reconnect..."
+                            : "Wow was closed, waiting up to 60s to reconnect...");
                         BitfishForm.instance.SetWaitingReconnect(true);
                     }
                     // Game closed / logged out for good: stop after
@@ -279,7 +285,7 @@ namespace Bitfish
                 #endregion BreakEvents
 
                 // Prevent <Away> tag
-                if (config.PreventAfk && func.IsPlayerAfk(ref session))
+                if (config.PreventAfk && mem.IsInWorld() && func.IsPlayerAfk(ref session))
                 {
                     KeyHandler.PressKey(0x25, 100); // Seta esquerda
                     Thread.Sleep(100);
@@ -304,6 +310,10 @@ namespace Bitfish
                 }
                 if (bobber == null)
                 {
+                    // Wow closed/logged out while searching: not a
+                    // failed cast. The loop top handles reconnect/stop.
+                    if (!mem.IsInWorld())
+                        continue;
                     fails++;
                     BitfishForm.instance.Log($"No bobber found (fail {fails}/{maxFails}).");
                     Thread.Sleep(2000);
@@ -311,6 +321,7 @@ namespace Bitfish
                 }
 
                 bool fish = false;  // fish hooked?
+                bool lostWorld = false;  // Wow closed/logged out mid-cast
                 int timeout = 110;  // 110 x 200ms = 22s (full fishing channel)
                 int ticks = 0;
 
@@ -332,15 +343,24 @@ namespace Bitfish
                     if (ticks % 5 == 0 && func.IsDungeonFinderCalling())
                         break;
 
-                    // Logout/teleport mid-cast: abandon immediately,
-                    // never click or inject out of world.
+                    // Logout/teleport/Wow closed mid-cast: abandon
+                    // immediately, never click or inject out of world.
                     if (!mem.IsInWorld())
+                    {
+                        lostWorld = true;
                         break;
+                    }
 
                     Thread.Sleep(200);
                     fish = mem.ReadBobberStatus(bobber);
                     ticks++;
                 }
+
+                // Wow went away mid-cast: not a failed cast and not
+                // "no bite". Loop top runs reconnect, then stops
+                // after 60s if Wow stays closed.
+                if (lostWorld)
+                    continue;
 
                 // check if a fish was hooked
                 if (fish)
@@ -357,7 +377,9 @@ namespace Bitfish
                     // crowded Dalaran and let fish get away. Clicking
                     // a despawned bobber crashes WoW (#132), so never
                     // click without this check.
-                    if (!mem.IsInWorld() || !mem.IsBobberAlive(bobber))
+                    if (!mem.IsInWorld())
+                        continue;
+                    if (!mem.IsBobberAlive(bobber))
                     {
                         BitfishForm.instance.Log("Bobber gone before loot, skipping this fish.");
                         prevBobbers.Enqueue(bobber.guid);
@@ -477,10 +499,24 @@ namespace Bitfish
         private void Finished(object sender, RunWorkerCompletedEventArgs e)
         {
             Console.WriteLine("Bot has been stopped.");
+            // An unhandled error in DoWork (e.g. Wow closed at a
+            // moment a memory read was not guarded) used to end
+            // here silently as "stopped by user". Name it, and if
+            // the Wow process is gone call it what it is so the
+            // Reconnect button/status show up.
+            if (e.Error != null)
+            {
+                BitfishForm.instance.Log("Fishing stopped with error: " + e.Error.Message);
+                if (stopReason == "stopped by user")
+                    stopReason = mem.IsWowProcessAlive()
+                        ? "error while fishing"
+                        : "lost connection to Wow";
+            }
+            BitfishForm.instance.SetWaitingReconnect(false);
             BitfishForm.instance.UpdateStatus(false);
             BitfishForm.instance.RegisterStop(stopReason);
             if (stopReason != "stopped by user")
-                BitfishForm.instance.PlayAlert(failed);
+                BitfishForm.instance.PlayAlert(failed || e.Error != null);
 
             if (clock.IsBusy)
                 clock.CancelAsync();
