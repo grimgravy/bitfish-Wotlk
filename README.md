@@ -28,16 +28,16 @@ Bitfish is a fish bot that only works for the WotLK 3.3.5a build 12340 client. T
 
 ### Seasonal icon events
 
-The window and tray icon changes automatically by calendar event and goes back to normal when the event ends:
+The window and tray icon changes automatically on the in-game WoW calendar holiday dates and goes back to normal when the event ends:
 
 | Event | Dates | Icon |
 |---|---|---|
-| Feast of Winter Veil (Christmas) | Dec 1-25 | Santa hat |
+| Feast of Winter Veil (Christmas) | Dec 15 - Jan 2 | Santa hat |
 | New Year | Dec 31 - Jan 1 | Party hat with confetti |
-| Love is in the Air (Valentine's) | Feb 7-14 | Hearts |
-| Noblegarden (Easter) | Easter week | Bunny ears |
+| Love is in the Air (Valentine's) | Feb 7-20 | Hearts |
+| Noblegarden (Easter) | Easter Sunday + 1 week | Bunny ears |
 | Midsummer Fire Festival | Jun 21 - Jul 5 | Flames |
-| Hallow's End (Halloween) | Oct 18-31 | Witch hat |
+| Hallow's End (Halloween) | Oct 18 - Nov 1 | Witch hat |
 
 ## Download
 

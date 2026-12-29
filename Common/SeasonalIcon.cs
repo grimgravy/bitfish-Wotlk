@@ -5,7 +5,7 @@ using System.Drawing;
 namespace Bitfish
 {
     /// <summary>
-    /// Picks the window/tray icon by calendar event, WoW holiday style:
+    /// Picks the window/tray icon by the in-game WoW calendar holidays:
     /// Santa hat at Christmas, witch hat at Hallow's End, bunny ears at
     /// Noblegarden, and so on. Outside events, the normal icon is used.
     /// The 64x64 PNGs are embedded below as base64.
@@ -733,39 +733,42 @@ namespace Bitfish
             int m = date.Month;
             int d = date.Day;
 
-            // Feast of Winter Veil: Santa hat through Christmas Day.
-            if (m == 12 && d <= 25)
-            {
-                eventName = "Feast of Winter Veil (Christmas)";
-                return "christmas";
-            }
-            // New Year party hat.
+            // Dates follow the in-game WoW calendar (WotLK holidays).
+            // New Year party hat. Checked first: it falls inside Winter
+            // Veil, so the party hat wins on Dec 31 - Jan 1 and the
+            // Santa hat comes back on Jan 2.
             if ((m == 12 && d == 31) || (m == 1 && d == 1))
             {
                 eventName = "New Year";
                 return "newyear";
             }
-            // Love is in the Air.
-            if (m == 2 && d >= 7 && d <= 14)
+            // Feast of Winter Veil: Dec 15 - Jan 2 in the game calendar.
+            if ((m == 12 && d >= 15) || (m == 1 && d <= 2))
+            {
+                eventName = "Feast of Winter Veil (Christmas)";
+                return "christmas";
+            }
+            // Love is in the Air: Feb 7-20 in the game calendar.
+            if (m == 2 && d >= 7 && d <= 20)
             {
                 eventName = "Love is in the Air (Valentine's)";
                 return "valentine";
             }
-            // Noblegarden: the week ending on Easter Sunday.
+            // Noblegarden: starts on Easter Sunday and lasts one week.
             DateTime easter = EasterSunday(date.Year);
-            if (date.Date >= easter.AddDays(-6) && date.Date <= easter)
+            if (date.Date >= easter && date.Date <= easter.AddDays(6))
             {
                 eventName = "Noblegarden (Easter)";
                 return "easter";
             }
-            // Midsummer Fire Festival.
+            // Midsummer Fire Festival: Jun 21 - Jul 5.
             if ((m == 6 && d >= 21) || (m == 7 && d <= 5))
             {
                 eventName = "Midsummer Fire Festival";
                 return "midsummer";
             }
-            // Hallow's End.
-            if (m == 10 && d >= 18)
+            // Hallow's End: Oct 18 - Nov 1 in the game calendar.
+            if ((m == 10 && d >= 18) || (m == 11 && d == 1))
             {
                 eventName = "Hallow's End (Halloween)";
                 return "halloween";
