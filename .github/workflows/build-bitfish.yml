@@ -1,0 +1,66 @@
+name: Build Bitfish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag opcional para criar uma release (ex.: v1.0.0)"
+        required: false
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (Windows, Release)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore NuGet packages
+        run: nuget restore Bitfish.sln
+
+      - name: Build Bitfish (Release)
+        run: msbuild Bitfish.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:RestorePackages=false
+
+      - name: Package artifact
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $version = if ($env:INPUT_TAG) { $env:INPUT_TAG }
+                     elseif ($env:GITHUB_REF -like 'refs/tags/*') { $env:GITHUB_REF_NAME }
+                     else { "run-$env:GITHUB_RUN_NUMBER" }
+          $zip = "bitfish-Wotlk-$version.zip"
+          $files = Get-ChildItem -Path "bin/Release" -File | Where-Object { $_.Extension -ne '.pdb' }
+          if (-not $files) { throw "Nenhum arquivo encontrado em bin/Release" }
+          Compress-Archive -Path $files.FullName -DestinationPath $zip -Force
+          "ZIP_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP_NAME }}
+          if-no-files-found: error
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ${{ inputs.tag || github.ref_name }}
+          files: ${{ env.ZIP_NAME }}
+          generate_release_notes: true
