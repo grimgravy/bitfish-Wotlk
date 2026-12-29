@@ -1,66 +1,305 @@
 name: Build Bitfish
 
-on:
+# Builds Bitfish on a GitHub Windows runner and packages the
+# ready-to-use program (Bitfish.exe + its DLLs) as a downloadable zip.
+# Nothing is compiled on your PC.
+#
+# Two ways to run it:
+#   1. Manual (Actions tab > Build Bitfish > Run workflow):
+#      builds and uploads the zip as a workflow artifact to download.
+#      Fill in the optional "tag" input (for example v1.2.0) if you
+#      also want a GitHub Release created with that tag.
+#   2. Pushing a version tag (v*): builds and publishes a GitHub
+#      Release with the zip attached, automatically.
+#
+# The tag is only the version, exactly like v1.2.0: no product name
+# and no spaces ("Bitfish v1.2.0" is invalid and fails immediately,
+# before anything is compiled). On a tagged build the version is
+# stamped into the program itself, so the in-app update check knows
+# it is already on that release instead of offering it again.
+#
+# Normal pushes to main do NOT run this build.
+
+"on":
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag opcional para criar uma release (ex.: v1.0.0)"
-        required: false
+        description: "Optional release tag, version only (e.g. v1.2.0, no name, no spaces). Leave empty for artifact only."
         type: string
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
 
-permissions:
-  contents: write
+concurrency:
+  group: build-bitfish-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build (Windows, Release)
+    name: Build Bitfish and package the zip
     runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      is_release: ${{ steps.version.outputs.is_release }}
+      tag: ${{ steps.version.outputs.tag }}
+      zip_name: ${{ steps.package.outputs.zip_name }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
-
-      - name: Restore NuGet packages
-        run: nuget restore Bitfish.sln
-
-      - name: Build Bitfish (Release)
-        run: msbuild Bitfish.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:RestorePackages=false
-
-      - name: Package artifact
+      # Validate the tag first, before checkout or compiling, so a
+      # bad tag fails in seconds with the exact format expected
+      # instead of after a full build.
+      - name: Validate the release tag
+        id: version
         shell: pwsh
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          $version = if ($env:INPUT_TAG) { $env:INPUT_TAG }
-                     elseif ($env:GITHUB_REF -like 'refs/tags/*') { $env:GITHUB_REF_NAME }
-                     else { "run-$env:GITHUB_RUN_NUMBER" }
-          $zip = "bitfish-Wotlk-$version.zip"
-          $files = Get-ChildItem -Path "bin/Release" -File | Where-Object { $_.Extension -ne '.pdb' }
-          if (-not $files) { throw "Nenhum arquivo encontrado em bin/Release" }
-          Compress-Archive -Path $files.FullName -DestinationPath $zip -Force
-          "ZIP_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $ErrorActionPreference = "Stop"
+          $tag = ""
+          if ($env:GITHUB_REF -like "refs/tags/*") {
+            $tag = $env:GITHUB_REF_NAME
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
+            $tag = $env:INPUT_TAG.Trim()
+          }
+          if ($tag -and $tag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Invalid tag '$tag'. Use only the version, exactly like v1.2.0: the letter v, numbers and dots, no product name and no spaces."
+          }
+          $isRelease = [bool]$tag
+          $assemblyVersion = if ($isRelease) { $tag.Substring(1) + ".0" } else { "" }
+          Write-Host "Tag: '$tag'  Release: $isRelease  Assembly version: '$assemblyVersion'"
+          "is_release=$($isRelease.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "assembly_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
-      - name: Upload artifact
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      # Stamp the tag version into the program (runner copy only,
+      # nothing is committed). Without this the exe keeps the
+      # AssemblyInfo version, and the in-app update check would
+      # keep offering the very release it was downloaded from.
+      - name: Stamp the release version into the program
+        if: steps.version.outputs.is_release == 'true'
+        shell: pwsh
+        env:
+          ASSEMBLY_VERSION: ${{ steps.version.outputs.assembly_version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $path = Join-Path $PWD "Properties\AssemblyInfo.cs"
+          $text = [System.IO.File]::ReadAllText($path)
+          # Anchored to real attribute lines, so the commented
+          # AssemblyVersion example in the file is not counted.
+          $pattern = '(?m)^(\[assembly:\s*Assembly(?:File)?Version\(")[^"]*("\))'
+          $matches = [regex]::Matches($text, $pattern)
+          if ($matches.Count -ne 2) {
+            throw "Expected AssemblyVersion and AssemblyFileVersion in AssemblyInfo.cs, found $($matches.Count)."
+          }
+          $text = [regex]::Replace($text, $pattern, "`${1}$env:ASSEMBLY_VERSION`${2}")
+          $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+          [System.IO.File]::WriteAllText($path, $text, $utf8Bom)
+          Write-Host "Assembly version stamped as $env:ASSEMBLY_VERSION"
+
+      - name: Set up NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      # Bitfish is an old-style .NET Framework 4.7.2 project with a
+      # packages.config, so restore with nuget.exe first; this fills
+      # the packages\ folder the project references point to.
+      - name: Restore NuGet packages
+        shell: cmd
+        run: nuget restore Bitfish.sln
+
+      # PlatformTarget is x86 in the project (the 3.3.5 client is
+      # 32-bit), even though the solution platform is called AnyCPU.
+      - name: Build Bitfish (Release)
+        shell: cmd
+        run: msbuild Bitfish.csproj /p:Configuration=Release /p:Platform=AnyCPU /m /nologo /verbosity:minimal
+
+      - name: Verify the executable
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.assembly_version }}
+        run: |
+          $exePath = "bin\Release\Bitfish.exe"
+          if (-not (Test-Path -LiteralPath $exePath)) {
+            throw "Bitfish.exe was not created in bin\Release."
+          }
+          $exe = Get-Item -LiteralPath $exePath
+          if ($exe.Length -eq 0) { throw "Bitfish.exe is empty (0 bytes)." }
+          Write-Host ("Bitfish.exe: {0:N0} bytes" -f $exe.Length)
+          $fileVersion = $exe.VersionInfo.FileVersion
+          Write-Host "Bitfish.exe file version: $fileVersion"
+          if ($env:EXPECTED_VERSION -and $fileVersion -ne $env:EXPECTED_VERSION) {
+            throw "Bitfish.exe version is $fileVersion, expected $env:EXPECTED_VERSION from the tag."
+          }
+          Write-Host "SHA256: $((Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash)"
+          Write-Host "bin\Release contents:"
+          Get-ChildItem -LiteralPath "bin\Release" |
+            ForEach-Object { Write-Host ("  {0} ({1:N0} bytes)" -f $_.Name, $_.Length) }
+
+      - name: Package the ready-to-use zip
+        id: package
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          # Tag was already validated in the first step.
+          $tag = $env:RELEASE_TAG
+          $isRelease = [bool]$tag
+          if ($isRelease) {
+            $zipName = "Bitfish-$tag.zip"
+          } else {
+            $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+            $zipName = "Bitfish-$(Get-Date -Format 'yyyyMMdd')-$shortSha.zip"
+          }
+          Write-Host "Tag: '$tag'  Release: $isRelease  Zip: $zipName"
+
+          # Stage outside the repository. The zip contains one top
+          # folder, Bitfish, so it can be extracted anywhere.
+          $stageRoot = Join-Path $env:RUNNER_TEMP "bitfish-package"
+          $stage = Join-Path $stageRoot "Bitfish"
+          if (Test-Path -LiteralPath $stageRoot) {
+            Remove-Item -LiteralPath $stageRoot -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          # Copy the build output (exe, exe.config and every DLL it
+          # needs: BlackMagic, fasmdll_managed and the NuGet ones),
+          # except debug symbols and any local settings/log files.
+          Copy-Item -Path "bin\Release\*" -Destination $stage -Recurse -Force
+          Get-ChildItem -LiteralPath $stage -Recurse -File |
+            Where-Object { $_.Extension -in ".pdb", ".log" -or $_.Name -eq "fish-config.json" } |
+            Remove-Item -Force
+
+          # The project keeps App.config under App\; make sure the
+          # package always has Bitfish.exe.config next to the exe.
+          $exeConfig = Join-Path $stage "Bitfish.exe.config"
+          if (-not (Test-Path -LiteralPath $exeConfig)) {
+            Copy-Item -LiteralPath "App\App.config" -Destination $exeConfig -Force
+            Write-Host "Bitfish.exe.config was missing; copied from App\App.config."
+          }
+
+          # Ship the readme and license with the program.
+          foreach ($doc in @("README.md", "LICENSE")) {
+            if (Test-Path -LiteralPath $doc) {
+              Copy-Item -LiteralPath $doc -Destination $stage -Force
+            }
+          }
+
+          # The package must be complete and ready to run.
+          $required = @(
+            "Bitfish.exe",
+            "Bitfish.exe.config",
+            "BlackMagic.dll",
+            "fasmdll_managed.dll",
+            "System.Text.Json.dll"
+          )
+          foreach ($item in $required) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stage $item))) {
+              throw "Package is missing required item: $item"
+            }
+            Write-Host "  OK  $item"
+          }
+
+          $zipPath = Join-Path $env:RUNNER_TEMP $zipName
+          Compress-Archive -Path $stage -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $zip = Get-Item -LiteralPath $zipPath
+          if ($zip.Length -eq 0) { throw "$zipName is empty (0 bytes)." }
+          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
+          "$hash  $zipName" | Out-File -FilePath "$zipPath.sha256.txt" -Encoding ascii
+          Write-Host ("{0}: {1:N1} MB" -f $zipName, ($zip.Length / 1MB))
+          Write-Host "SHA256: $hash"
+
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "PACKAGE_ZIP=$zipPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          @(
+            "## Bitfish package built"
+            ""
+            "- File: ``$zipName``"
+            "- Size: {0:N1} MB" -f ($zip.Length / 1MB)
+            "- SHA256: ``$hash``"
+            ""
+            "Download it from the **Artifacts** section of this run"
+            "(or from the Release, when a tag was given), extract the"
+            "``Bitfish`` folder anywhere, start WoW, then run"
+            "``Bitfish.exe``."
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Upload the package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ZIP_NAME }}
-          path: ${{ env.ZIP_NAME }}
+          name: Bitfish-package
+          path: |
+            ${{ env.PACKAGE_ZIP }}
+            ${{ env.PACKAGE_ZIP }}.sha256.txt
           if-no-files-found: error
+          # The zip is already compressed; do not recompress it.
+          compression-level: 0
+          retention-days: 30
 
-      - name: Create release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
-        uses: softprops/action-gh-release@v2
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: needs.build.outputs.is_release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the package artifact
+        uses: actions/download-artifact@v4
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          name: ${{ inputs.tag || github.ref_name }}
-          files: ${{ env.ZIP_NAME }}
-          generate_release_notes: true
+          name: Bitfish-package
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.build.outputs.tag }}
+          ZIP_NAME: ${{ needs.build.outputs.zip_name }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'EOF'
+          ## Bitfish
+
+          Auto-fishing program for the WoW WotLK 3.3.5a (build 12340)
+          client, built automatically by GitHub Actions.
+
+          ### How to use
+
+          1. Download the `Bitfish-*.zip` file below.
+          2. Extract the `Bitfish` folder anywhere.
+          3. Start WoW and enter the world.
+          4. Run `Bitfish.exe` and hit **Start fishing**.
+
+          Requires Windows with .NET Framework 4.7.2.
+
+          Disclaimer: made for fun and educational purposes only.
+          Using it can get your account banned.
+          EOF
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; replacing its assets."
+            gh release upload "$TAG" "$ZIP_NAME" "$ZIP_NAME.sha256.txt" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$ZIP_NAME" "$ZIP_NAME.sha256.txt" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Bitfish $TAG" \
+              --notes-file release-notes.md
+          fi
+          echo "Release published: $TAG ($ZIP_NAME)"
