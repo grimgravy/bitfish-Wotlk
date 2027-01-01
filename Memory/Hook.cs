@@ -19,6 +19,8 @@ namespace Bitfish
         private uint endsceneReturnAddress;
 
         public bool isHooked = false;
+        private uint installedHookAddress;
+        private byte[] installedOriginalBytes;
         public volatile bool isInjectionUsed = false;
 
         public Hook(BlackMagic blackMagic)
@@ -38,17 +40,46 @@ namespace Bitfish
 
             // get D3D9 Endscene Pointer
             uint endScene = GetEndScene();
-
-            if (blackMagic.ReadByte(endScene) == 0xE9)
+            if (endScene == 0)
             {
-                originalEndscene = new byte[] { 0xB8, 0x51, 0xD7, 0xCA, 0x64 };
-                DisposeHooking();
+                Console.WriteLine("Hook refused: EndScene pointer is null. Wow was not touched.");
+                return;
+            }
+
+            // NEVER overwrite bytes we did not verify. With a proxy
+            // d3d9.dll (Modern WoW Renderer) the device vtable points
+            // into that DLL and the bytes at EndScene+2 are NOT the
+            // stock sequence below; blindly replacing 5 bytes there
+            // corrupts the renderer and Wow closes with no error.
+            // Only hook the exact stock pattern, save the real bytes,
+            // and refuse (log + leave Wow alone) otherwise.
+            uint hookAddress = endScene + ENDSCENE_HOOK_OFFSET;
+            byte[] actual = new byte[originalEndscene.Length];
+            for (int i = 0; i < actual.Length; i++)
+                actual[i] = blackMagic.ReadByte(hookAddress + (uint)i);
+            bool stock = true;
+            for (int i = 0; i < actual.Length; i++)
+                if (actual[i] != originalEndscene[i]) stock = false;
+            if (!stock)
+            {
+                Console.WriteLine(
+                    "Hook refused: EndScene bytes are " +
+                    BitConverter.ToString(actual) +
+                    ", not the stock pattern. Another d3d9 hook " +
+                    "(renderer/overlay) is present. Wow was NOT " +
+                    "modified and will not be closed by Bitfish. " +
+                    "Rename the client-folder d3d9.dll to " +
+                    "d3d9.dll.bak to fish, or keep the renderer " +
+                    "and do not start Bitfish.");
+                isHooked = false;
+                return;
             }
 
             try
             {
-                if (blackMagic.ReadByte(endScene) != 0xE9)
                 {
+                    installedHookAddress = hookAddress;
+                    installedOriginalBytes = actual;
                     // first thing thats 5 bytes big is here
                     // we are going to replace this 5 bytes with
                     // our JMP instruction (JMP (1 byte) + Address (4 byte))
@@ -153,8 +184,17 @@ namespace Bitfish
             try
             {
                 // wait for the code to be executed
+                int waitMs = 0;
                 while (blackMagic.ReadInt(codeToExecute) > 0 || isInjectionUsed)
-                    Thread.Sleep(5);
+                {
+                    if (waitMs > 5000)
+                    {
+                        Console.WriteLine("InjectAndExecute aborted: hook busy/gone. Wow left alone.");
+                        successful = false;
+                        return returnBytes.ToArray();
+                    }
+                    Thread.Sleep(5); waitMs += 5;
+                }
 
                 isInjectionUsed = true;
 
@@ -179,8 +219,16 @@ namespace Bitfish
                 blackMagic.WriteInt(codeToExecute, 1);
 
                 // wait for the code to be executed
+                int execMs = 0;
                 while (blackMagic.ReadInt(codeToExecute) > 0)
-                    Thread.Sleep(1);
+                {
+                    if (execMs > 5000)
+                    {
+                        Console.WriteLine("InjectAndExecute timed out waiting for EndScene (Wow closed/minimized?). No further writes.");
+                        break;
+                    }
+                    Thread.Sleep(1); execMs += 1;
+                }
 
                 // if we want to read the return value do it otherwise we're done
                 if (readReturnBytes)
@@ -229,28 +277,38 @@ namespace Bitfish
 
         public void DisposeHooking()
         {
-            // get D3D9 Endscene Pointer
-            uint endscene = GetEndScene();
-            endscene += ENDSCENE_HOOK_OFFSET;
-
-            // check if WoW is hooked
-            if (blackMagic.ReadByte(endscene) == 0xE9)
+            // Only ever restore bytes WE installed, at the address WE
+            // installed them. Never write the stock pattern over a
+            // foreign hook (renderer/overlay) - that closes Wow.
+            try
             {
-                blackMagic.WriteBytes(endscene, originalEndscene);
-
-                blackMagic.FreeMemory(codeCave);
-                blackMagic.FreeMemory(codeToExecute);
-                blackMagic.FreeMemory(codeCaveForInjection);
+                if (installedHookAddress != 0 && installedOriginalBytes != null
+                    && blackMagic.IsProcessOpen
+                    && blackMagic.ReadByte(installedHookAddress) == 0xE9)
+                {
+                    blackMagic.WriteBytes(installedHookAddress, installedOriginalBytes);
+                    blackMagic.FreeMemory(codeCave);
+                    blackMagic.FreeMemory(codeToExecute);
+                    blackMagic.FreeMemory(codeCaveForInjection);
+                }
             }
-
+            catch (Exception e)
+            {
+                Console.WriteLine("DisposeHooking skipped: " + e.Message);
+            }
+            installedHookAddress = 0;
+            installedOriginalBytes = null;
             isHooked = false;
         }
 
         private uint GetEndScene()
         {
             uint pDevice = blackMagic.ReadUInt(Offsets.DEVICE_PTR1);
+            if (pDevice == 0) return 0;
             uint pEnd = blackMagic.ReadUInt(pDevice + Offsets.DEVICE_PTR2);
+            if (pEnd == 0) return 0;
             uint pScene = blackMagic.ReadUInt(pEnd);
+            if (pScene == 0) return 0;
             return blackMagic.ReadUInt(pScene + Offsets.END_SCENE);
         }
     }
