@@ -59,12 +59,9 @@ namespace Bitfish
             if (hook == null)
             {
                 hook = new Hook(blackMagic);
+                hook.InitHook();
                 lua = new Lua(hook, blackMagic);
             }
-            if (!hook.isHooked)
-                hook.InitHook();
-            if (!hook.isHooked)
-                Console.WriteLine("Bitfish will not fish: hook not installed (see reason above). Wow was not closed or modified.");
 
             ready = ready && hook.isHooked;
             return ready;
